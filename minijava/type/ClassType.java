@@ -1,0 +1,14 @@
+package type;
+
+public class ClassType implements Type {
+    private final String className;
+
+    public ClassType(String className) {
+        this.className = className;
+    }
+
+    @Override
+    public String getName() {
+        return className;
+    }
+}

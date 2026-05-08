@@ -2,7 +2,7 @@ import syntaxtree.*;
 import visitor.*;
 
 
-class MyVisitor extends GJDepthFirst<String, Void>{
+public class MyVisitor extends GJDepthFirst<String, Void>{
     /**
      * f0 -> "class"
      * f1 -> Identifier()
