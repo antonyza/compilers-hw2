@@ -1,4 +1,4 @@
-package type;
+package semantic.type;
 
 public class BooleanType implements Type {
     @Override

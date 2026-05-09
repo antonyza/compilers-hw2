@@ -1,4 +1,4 @@
-package type;
+package semantic.type;
 
 public interface Type {
     String getName();

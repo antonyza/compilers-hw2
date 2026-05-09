@@ -1,4 +1,4 @@
-package type;
+package semantic.type;
 
 public class IntArrayType implements Type {
     @Override

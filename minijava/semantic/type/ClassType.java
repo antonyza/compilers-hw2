@@ -1,4 +1,4 @@
-package type;
+package semantic.type;
 
 public class ClassType implements Type {
     private final String className;
