@@ -1,14 +1,14 @@
 package semantic.symbol;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 public class ClassSymbol extends Symbol{
     public final ClassSymbol parent; // nullable (if) not extending)
 
-    private final Map<String, VariableSymbol> fields = new HashMap<>();
-    private final Map<String, List<MethodSymbol>> methods = new HashMap<>(); // contains overloaded methods (one method name may point to multiple methods)
+    private final Map<String, VariableSymbol> fields = new LinkedHashMap<>();
+    private final Map<String, List<MethodSymbol>> methods = new LinkedHashMap<>(); // contains overloaded methods (one method name may point to multiple methods)
 
     public ClassSymbol(String className, ClassSymbol parent) {
         super(className);

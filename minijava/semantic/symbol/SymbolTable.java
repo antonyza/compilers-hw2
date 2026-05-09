@@ -3,14 +3,15 @@ package semantic.symbol;
 import semantic.exception.SemanticException;
 import semantic.type.Type;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
 
-// the symbol table is created using the builder such that after creation (after the symbol table visitor) it remains immutable.
+// The symbol table is created using the builder such that after creation (after the symbol table visitor) it remains immutable.
+// Using linked hash maps for stored classes/fields/methods etc since they retain the order that they were inserted (crucial for method overload checking)
 public class SymbolTable {
-    private final Map<String, ClassSymbol> classes = new HashMap<>();
+    private final Map<String, ClassSymbol> classes = new LinkedHashMap<>();
     private SymbolTable() {}
 
 
@@ -180,7 +181,7 @@ public class SymbolTable {
 
 
             // method logic
-            // method must either have a unique name or overload an existing name
+            // method must either have a unique name or overload existing methods with the same name
 
 
 
