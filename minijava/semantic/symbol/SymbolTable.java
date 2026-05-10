@@ -4,10 +4,7 @@ import semantic.exception.SemanticException;
 import semantic.type.ClassType;
 import semantic.type.Type;
 
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Supplier;
 
 
@@ -140,7 +137,6 @@ public class SymbolTable {
             }
             if (currentMethod != null) {
                 throw new SemanticException("Inner methods ('" + methodName + "' inside of '" + currentMethod.name + "') are not allowed.");
-
             }
 
             // method logic during exit
@@ -183,11 +179,15 @@ public class SymbolTable {
             }
 
 
-            // method logic
-            // method must either have a unique name or overload existing methods with the same name
-            currentClass.
+            // overload check
+            // method must either have a unique name or correctly overload existing methods with the same name
+            for (MethodSymbol methodSymbol : currentClass.getAllMethodsWithName(currentMethod.name)) {
+                if (methodSymbol != currentMethod && !symbolTable.isValidOverload(methodSymbol, currentMethod)) {
+                    throw new SemanticException("Invalid overloading for method '" + currentMethod.name + "' in class '" + currentClass.name + "'. Conflicts with method '" + methodSymbol.name + "'");
+                }
+            }
 
-
+            // overload check successful
             currentMethod = null;
         }
 

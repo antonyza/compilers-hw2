@@ -1,9 +1,6 @@
 package semantic.symbol;
 
-import java.util.LinkedHashMap;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class ClassSymbol extends Symbol{
     public final ClassSymbol parent; // nullable (if) not extending)
@@ -21,7 +18,7 @@ public class ClassSymbol extends Symbol{
         return fields.containsKey(fieldName);
     }
 
-    // checks on parents as well
+    // checks on inherited fields from parents as well
     public boolean hasField(String fieldName) {
         return hasLocalField(fieldName) || (parent != null && parent.hasField(fieldName));
     }
@@ -29,7 +26,16 @@ public class ClassSymbol extends Symbol{
     // read-only view of all methods with a given name
     // searches inherited methods from the parents as well
     public List<MethodSymbol> getAllMethodsWithName(String methodName) {
-        List<MethodSymbol> methodList = new LinkedList<>();
+        List<MethodSymbol> methodList = new ArrayList<>();
+        if (methods.containsKey(methodName)) {
+            methodList.addAll(methods.get(methodName));
+        }
+
+        if (parent != null) {
+            methodList.addAll(parent.getAllMethodsWithName(methodName));
+        }
+
+        return Collections.unmodifiableList(methodList);
     }
 
 
@@ -44,13 +50,10 @@ public class ClassSymbol extends Symbol{
     }
 
     void declareMethod(MethodSymbol methodSymbol) {
-        // method name not declared yet so init the list
-        if (!methods.containsKey(methodSymbol.name)){
-            methods.put(methodSymbol.name, List.of(methodSymbol));
-            return;
-        }
+        // method name not declared yet -> empty list -> init the list
+        methods.putIfAbsent(methodSymbol.name, new ArrayList<>());
 
-        // method name already declared so add to the list (overloading)
+        // add method
         methods.get(methodSymbol.name).add(methodSymbol);
     }
 }
