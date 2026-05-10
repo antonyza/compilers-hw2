@@ -1,6 +1,9 @@
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+
+import semantic.exception.SemanticException;
+import semantic.symbol.SymbolTable;
 import syntaxtree.*;
 
 public class Main {
@@ -21,14 +24,21 @@ public class Main {
 
             System.err.println("Program parsed successfully.");
 
-            MyVisitor eval = new MyVisitor();
-            root.accept(eval, null);
+            // symbol table visitor
+            // passing the builder for the visitor to build the symbol table and finalize it after it returns
+            SymbolTableVisitor symbolTableVisitor = new SymbolTableVisitor();
+            SymbolTable.Builder builder = new SymbolTable.Builder();
+            root.accept(symbolTableVisitor, builder);
+            SymbolTable symbolTable = builder.build();
         }
         catch(ParseException ex){
-            System.out.println(ex.getMessage());
+            System.err.println("Parse error: " + ex.getMessage());
         }
         catch(FileNotFoundException ex){
-            System.err.println(ex.getMessage());
+            System.err.println("Filesystem error: " + ex.getMessage());
+        }
+        catch(SemanticException ex){
+            System.err.println("Semantic error: " + ex.getMessage());
         }
         finally{
             try{

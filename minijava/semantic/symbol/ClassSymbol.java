@@ -75,10 +75,10 @@ public class ClassSymbol extends Symbol{
     }
 
     void declareMethod(MethodSymbol methodSymbol) {
-        // method name not declared yet -> empty list -> init the list
+        // if method name is not declared yet -> init the list
         methods.putIfAbsent(methodSymbol.name, new ArrayList<>());
 
-        // add method
+        // add to list now
         methods.get(methodSymbol.name).add(methodSymbol);
     }
 }

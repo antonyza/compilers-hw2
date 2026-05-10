@@ -1,7 +1,6 @@
 package semantic.symbol;
 
 import semantic.exception.SemanticException;
-import semantic.type.ClassType;
 import semantic.type.Type;
 
 import java.util.*;
@@ -9,8 +8,8 @@ import java.util.function.Supplier;
 
 
 // The symbol table is created using the builder such that after creation (after the symbol table visitor) it remains immutable.
-// Using linked hash maps for stored classes/fields/methods etc since they retain the order that they were inserted (crucial for method overload checking)
 public class SymbolTable {
+    // Using linked hash maps for stored classes/fields/methods etc since they retain the order that they were inserted/declared (crucial for method overload checking)
     private final Map<String, ClassSymbol> classes = new LinkedHashMap<>();
     private SymbolTable() {}
 
@@ -46,7 +45,7 @@ public class SymbolTable {
         }
 
         // if both types are classes then we need to check the class hierarchy
-        // type1 must be a child of type2
+        // type1 must be a child of type2 to subtype
         if (type1.isClassType() && type2.isClassType()) {
             ClassSymbol childClass = getClassOrThrow(type1.getName(), () -> new RuntimeException("Error: Subtype check for class '" + type1.getName() + "' which is not defined."));
             ClassSymbol parentClass = getClassOrThrow(type2.getName(), () -> new RuntimeException("Error: Subtype check for class '" + type2.getName() + "' which is not defined."));
@@ -54,7 +53,7 @@ public class SymbolTable {
             return childClass.isChildOf(parentClass);
         }
 
-        // no other case for subtyping
+        // no other case of subtyping
         return false;
     }
 
@@ -69,8 +68,8 @@ public class SymbolTable {
     // All checks on what a symbol (class, method, variable) is allowed to have/be are performed inside here.
     // When declaring a variable anywhere, it will be declared as a class field, method parameter or
     // local method variable depending on where it is currently (class/method).
-    // A symbol is considered "final" after the builder exits it, meaning its finished building it and that class or method is declared fully.
-    // As such, method overloading/overriding checks are performed during the "exit" to know the final parameters that it has.
+    // A symbol is considered "final" after the builder exits it, meaning its finished building it and that class or method is declared fully. Variable symbols are declared "instantly"
+    // As such, method overloading/overriding checks are performed during the "exit" from the method, to know the final parameters that it has.
 
     public static class Builder {
         private final SymbolTable symbolTable = new SymbolTable();
@@ -142,7 +141,7 @@ public class SymbolTable {
             currentMethod = methodSymbol;
         }
 
-        public void startParsingParameters() {
+        public void startParsingParameters() throws RuntimeException {
             if (currentClass == null || currentMethod == null) {
                 throw new RuntimeException("Error: Cannot parse method parameters while not in a class or method!");
             }
@@ -153,7 +152,7 @@ public class SymbolTable {
             parsingParameters = true;
         }
 
-        public void stopParsingParameters() {
+        public void stopParsingParameters() throws RuntimeException {
             if (currentClass == null || currentMethod == null) {
                 throw new RuntimeException("Error: Cannot stop method parameter parsing while not in a class or method!");
             }
@@ -164,7 +163,7 @@ public class SymbolTable {
             parsingParameters = false;
         }
 
-        public void exitMethod() throws SemanticException {
+        public void exitMethod() throws RuntimeException {
             // general
             if (currentClass == null) {
                 throw new RuntimeException("Error: Cannot exit method while not in a class!");
@@ -186,7 +185,7 @@ public class SymbolTable {
                 }
             }
 
-            // overload check successful -> method declaration done
+            // check successful -> method declaration done
             currentMethod = null;
         }
 
@@ -196,6 +195,8 @@ public class SymbolTable {
 
 
         // --------------------- VARIABLES ---------------------
+
+        // context aware
         public void declareVariable(String variableName, Type type) throws SemanticException {
             if (currentClass != null && currentMethod != null) { // in method -> parameter or local variable
                 if (parsingParameters) {
@@ -203,7 +204,7 @@ public class SymbolTable {
                 } else {
                     declareMethodLocal(variableName, type);
                 }
-            } else if (currentClass != null) { // not in method -> in class -> class field
+            } else if (currentClass != null) { // in class -> class field
                 declareClassField(variableName, type);
             } else {
                 throw new SemanticException("Cannot declare a variable outside of a class.");
@@ -213,7 +214,7 @@ public class SymbolTable {
         private void declareClassField(String fieldName, Type type) throws SemanticException {
             // field logic
             if (currentClass.hasLocalField(fieldName)) {
-                throw new SemanticException("Field variable '" + fieldName + "' is defined more than once in class '" + currentClass.name + "'.");
+                throw new SemanticException("Class field variable '" + fieldName + "' is defined more than once in class '" + currentClass.name + "'.");
             }
 
             // add
@@ -247,7 +248,7 @@ public class SymbolTable {
 
         // --------------------- BUILD ---------------------
 
-        public SymbolTable build() {
+        public SymbolTable build() throws RuntimeException {
             if (currentClass != null || currentMethod != null) {
                 throw new RuntimeException("Error: Cannot build symbol table while still inside of a class or method.");
             }
