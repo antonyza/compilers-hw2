@@ -1,4 +1,6 @@
 import semantic.symbol.SymbolTable;
+import semantic.type.StringArrayType;
+import semantic.type.VoidType;
 import syntaxtree.*;
 import visitor.*;
 
@@ -32,11 +34,11 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
         String mainArgsName = n.f11.f0.tokenImage;
 
         builder.enterClass(className, null);
-        builder.enterMethod("main", null); // null = void type (only for main)
+        builder.enterMethod("main", new VoidType());
 
         // main method parameters
         builder.startParsingParameters();
-        builder.declareVariable(mainArgsName, null); // null = string array (only for main)
+        builder.declareVariable(mainArgsName, new StringArrayType());
         builder.stopParsingParameters();
 
         // main method locals

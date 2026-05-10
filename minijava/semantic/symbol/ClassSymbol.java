@@ -39,9 +39,20 @@ public class ClassSymbol extends Symbol{
         return hasLocalField(fieldName) || (parent != null && parent.hasField(fieldName));
     }
 
+    // read only view of fields in this class (not parent classes)
+    public Collection<VariableSymbol> getLocalFields() {
+        return Collections.unmodifiableCollection(fields.values());
+    }
+
+    // read only view of all local methods in this class (not parent classes)
+    public Collection<MethodSymbol> getLocalMethods() {
+        return methods.values().stream().flatMap(Collection::stream).toList();
+    }
+
+
     // read-only view of all methods with a given name
     // searches inherited methods from the parents as well
-    public List<MethodSymbol> getAllMethodsWithName(String methodName) {
+    public Collection<MethodSymbol> getAllMethodsWithName(String methodName) {
         List<MethodSymbol> methodList = new ArrayList<>();
         if (methods.containsKey(methodName)) {
             methodList.addAll(methods.get(methodName));
@@ -51,18 +62,13 @@ public class ClassSymbol extends Symbol{
             methodList.addAll(parent.getAllMethodsWithName(methodName));
         }
 
-        return Collections.unmodifiableList(methodList);
+        return Collections.unmodifiableCollection(methodList);
     }
 
-
-
-
-
-
-
-
-
-
+    @Override
+    public String toString() {
+        return name;
+    }
 
 
     // ---------------------

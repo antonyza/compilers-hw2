@@ -87,7 +87,7 @@ public class SymbolTable {
                 throw new SemanticException("Inner classes (" + className + ") are not allowed.");
             }
             if (currentMethod != null) {
-                throw new SemanticException("Classes (" + className + ") inside of a method (" + currentMethod.name + ") are not allowed.");
+                throw new SemanticException("Classes (" + className + ") inside of a method (" + currentMethod.toString() + ") are not allowed.");
             }
 
 
@@ -181,7 +181,7 @@ public class SymbolTable {
                 if (otherMethod == currentMethod) continue;
 
                 if (!symbolTable.isValidOverload(currentMethod, otherMethod) && !currentMethod.overrides(otherMethod)) {
-                    throw new SemanticException("Invalid overloading or overriding for method '" + currentMethod.name + "' in class '" + currentClass.name + "'. Conflicts with method '" + otherMethod.name + "' in class '" + otherMethod.declaringClass.name + "'.");
+                    throw new SemanticException("Invalid overloading or overriding for method '" + currentMethod.toString() + "' in class '" + currentClass.name + "'. Conflicts with method '" + otherMethod.toString() + "' in class '" + otherMethod.declaringClass.name + "'.");
                 }
             }
 
@@ -234,7 +234,7 @@ public class SymbolTable {
         private void declareMethodVariable(String variableName, Type type, VariableSymbol.Kind kind) throws SemanticException {
             // variable logic
             if (currentMethod.hasVariable(variableName)) {
-                throw new SemanticException("Variable '" + variableName + "' is defined more than once in method '" + currentMethod.name + "'.");
+                throw new SemanticException("Variable '" + variableName + "' is defined more than once in method '" + currentMethod.toString() + "'.");
             }
 
             // add
@@ -252,7 +252,63 @@ public class SymbolTable {
             if (currentClass != null || currentMethod != null) {
                 throw new RuntimeException("Error: Cannot build symbol table while still inside of a class or method.");
             }
+
+            // check that every class type declared in fields/parameters/locals has its class declared
+            // checking last to ensure every class is declared
+            for (ClassSymbol classSymbol : symbolTable.classes.values()) {
+                // class fields
+                for (VariableSymbol field : classSymbol.getLocalFields()) {
+                    checkVariableType(field);
+                }
+
+                // methods
+                for (MethodSymbol methodSymbol : classSymbol.getLocalMethods()) {
+                    // return type
+                    if (!typeExists(methodSymbol.returnType)) {
+                        throw new SemanticException("Method return type '" + methodSymbol.returnType.getName() + "' for method '" + methodSymbol.toString() + "' is not defined");
+                    }
+
+                    // parameters
+                    for (VariableSymbol parameter : methodSymbol.getParameters()) {
+                        checkVariableType(parameter);
+                    }
+
+                    // locals
+                    for (VariableSymbol local : methodSymbol.getLocals()) {
+                        checkVariableType(local);
+                    }
+                }
+            }
+
             return symbolTable;
+        }
+
+        private void checkVariableType(VariableSymbol variableSymbol) throws SemanticException {
+            if (!typeExists(variableSymbol.type)) {
+                String typeName = variableSymbol.type.getName();
+                String varName = variableSymbol.name;
+                String scopeName = variableSymbol.declaredScope.toString();
+
+                String errorMessage = switch (variableSymbol.kind) {
+                    case FIELD -> String.format("Unknown type '%s' for field '%s' in class '%s'.", typeName, varName, scopeName);
+                    case PARAMETER -> {
+                        String className = ((MethodSymbol)variableSymbol.declaredScope).declaringClass.toString();
+                        yield String.format("Unknown type '%s' for parameter '%s' in method '%s' of class '%s'.", typeName, varName, scopeName, className);
+                    }
+                    case LOCAL -> {
+                        String className = ((MethodSymbol)variableSymbol.declaredScope).declaringClass.toString();
+                        yield String.format("Unknown type '%s' for local variable '%s' in method '%s' of class '%s'.", typeName, varName, scopeName, className);
+                    }
+                };
+
+                throw new SemanticException(errorMessage);
+            }
+        }
+
+        private boolean typeExists(Type type) {
+            if (!type.isClassType()) return true; // primitives and array types always exist, check only for classes
+
+            return symbolTable.hasClass(type.getName());
         }
     }
 

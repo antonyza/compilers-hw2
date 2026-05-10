@@ -6,5 +6,6 @@ compile:
 	javac Main.java
 
 clean:
-	rm -rf *.class syntaxtree visitor JavaCharStream.java MiniJavaParser*.java ParseException.java Token*.java minijava-jtb.jj *~
+	rm -rf syntaxtree visitor JavaCharStream.java MiniJavaParser*.java ParseException.java Token*.java minijava-jtb.jj *~
+	find . -name "*.class" -type f -delete
 

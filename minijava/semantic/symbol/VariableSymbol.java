@@ -21,4 +21,8 @@ public class VariableSymbol extends Symbol{
         this.type = type;
     }
 
+    @Override
+    public String toString() {
+        return type.getName() + " " + name;
+    }
 }

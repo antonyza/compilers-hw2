@@ -3,6 +3,7 @@ package semantic.symbol;
 import semantic.type.Type;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class MethodSymbol extends Symbol{
     public final ClassSymbol declaringClass;
@@ -34,7 +35,7 @@ public class MethodSymbol extends Symbol{
         }
 
         // return types must match exactly
-        if (this.returnType.isExactly(otherMethod.returnType)){
+        if (!this.returnType.isExactly(otherMethod.returnType)){
             return false;
         }
 
@@ -66,11 +67,16 @@ public class MethodSymbol extends Symbol{
     }
 
 
+    public Collection<VariableSymbol> getLocals() {
+        return Collections.unmodifiableCollection(locals.values());
+    }
 
 
-
-
-
+    @Override
+    public String toString() {
+        String params = parameters.values().stream().map(param -> param.type.getName()).collect(Collectors.joining(", "));
+        return returnType.getName() + " " + name + "(" + params + ")";
+    }
 
 
     // ---------------------

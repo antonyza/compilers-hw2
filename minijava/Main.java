@@ -18,18 +18,26 @@ public class Main {
         FileInputStream fis = null;
         try{
             fis = new FileInputStream(args[0]);
-            MiniJavaParser parser = new MiniJavaParser(fis);
 
+            // parsing
+            MiniJavaParser parser = new MiniJavaParser(fis);
             Goal root = parser.Goal();
 
-            System.err.println("Program parsed successfully.");
+            System.out.println("Program parsed successfully.");
+
 
             // symbol table visitor
             // passing the builder for the visitor to build the symbol table and finalize it after it returns
             SymbolTableVisitor symbolTableVisitor = new SymbolTableVisitor();
+
             SymbolTable.Builder builder = new SymbolTable.Builder();
             root.accept(symbolTableVisitor, builder);
             SymbolTable symbolTable = builder.build();
+
+            System.out.println("Symbol table created successfully.");
+
+
+            // type checking visitor
         }
         catch(ParseException ex){
             System.err.println("Parse error: " + ex.getMessage());

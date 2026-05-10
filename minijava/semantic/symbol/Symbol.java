@@ -6,4 +6,6 @@ public abstract class Symbol {
     protected Symbol(String name) {
         this.name = name;
     }
+
+    public abstract String toString();
 }
