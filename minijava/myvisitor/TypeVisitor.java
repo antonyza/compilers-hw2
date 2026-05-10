@@ -1,3 +1,5 @@
+package myvisitor;
+
 import semantic.type.*;
 import visitor.GJNoArguDepthFirst;
 

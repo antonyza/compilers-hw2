@@ -1,5 +1,7 @@
 package semantic.symbol;
 
+import semantic.type.Type;
+
 import java.util.*;
 
 public class ClassSymbol extends Symbol{
@@ -52,6 +54,7 @@ public class ClassSymbol extends Symbol{
 
     // read-only view of all methods with a given name
     // searches inherited methods from the parents as well
+    // order in the collection will be: order of declaration in this class -> order of declaration in parent class -> ... grandparent class etc...
     public Collection<MethodSymbol> getAllMethodsWithName(String methodName) {
         List<MethodSymbol> methodList = new ArrayList<>();
         if (methods.containsKey(methodName)) {
@@ -65,10 +68,45 @@ public class ClassSymbol extends Symbol{
         return Collections.unmodifiableCollection(methodList);
     }
 
+
+    public MethodSymbol getMethod(String methodName, List<Type> parameterTypes) {
+        for (MethodSymbol methodSymbol : getAllMethodsWithName(methodName)) {
+            // different parameter size -> not this method
+            if (methodSymbol.getParameters().size() == parameterTypes.size()) continue;
+
+            // same parameter size -> check types one by one to match exactly
+            Iterator<VariableSymbol> declaredParamsIter = methodSymbol.getParameters().iterator();
+            Iterator<Type> givenTypesIter = parameterTypes.iterator();
+            boolean found = true;
+            while (declaredParamsIter.hasNext() && givenTypesIter.hasNext()) {
+                if (!declaredParamsIter.next().type.isExactly(givenTypesIter.next())) {
+                    found = false;
+                    break; // different types -> not this method
+                }
+            }
+            if (found) return methodSymbol;
+        }
+        return null; // not found
+    }
+
+
+
     @Override
     public String toString() {
         return name;
     }
+
+
+
+
+
+
+
+
+
+
+
+
 
 
     // ---------------------

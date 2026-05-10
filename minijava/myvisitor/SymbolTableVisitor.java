@@ -1,10 +1,12 @@
+package myvisitor;
+
 import semantic.symbol.SymbolTable;
 import semantic.type.StringArrayType;
 import semantic.type.VoidType;
 import syntaxtree.*;
 import visitor.*;
 
-
+// only checking nodes that contain declarations (classes, class fields, methods, method parameters and method local variables)
 public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
 
     private final TypeVisitor typeVisitor = new TypeVisitor(); // converts syntaxtree types to semantic types

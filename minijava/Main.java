@@ -2,6 +2,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 
+import myvisitor.SymbolTableVisitor;
 import semantic.exception.SemanticException;
 import semantic.symbol.SymbolTable;
 import syntaxtree.*;

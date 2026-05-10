@@ -109,10 +109,10 @@ public class SymbolTable {
         public void exitClass() {
             // general
             if (currentClass == null) {
-                throw new RuntimeException("Error: Cannot exit class while not in one!");
+                throw new RuntimeException("Error: Cannot exit class while not in one.");
             }
             if (currentMethod != null) {
-                throw new RuntimeException("Error: Cannot exit class while still inside of a method!");
+                throw new RuntimeException("Error: Cannot exit class while still inside of a method.");
             }
 
             currentClass = null;
