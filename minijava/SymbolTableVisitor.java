@@ -4,6 +4,9 @@ import visitor.*;
 
 
 public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
+
+    private final TypeVisitor typeVisitor = new TypeVisitor(); // converts syntaxtree types to semantic types
+
     /**
      * f0 -> "class"
      * f1 -> Identifier()
@@ -91,8 +94,9 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
      */
     public void visit(VarDeclaration n, SymbolTable.Builder builder) throws Exception {
         String varName = n.f1.f0.tokenImage;
-        String varType = n.f0.f0.
+        semantic.type.Type varType = n.f0.accept(typeVisitor);
 
+        builder.declareVariable(varName, varType);
     }
 
     /**
@@ -111,19 +115,15 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
      * f12 -> "}"
      */
     public void visit(MethodDeclaration n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-        n.f4.accept(this, argu);
-        n.f5.accept(this, argu);
-        n.f6.accept(this, argu);
-        n.f7.accept(this, argu);
-        n.f8.accept(this, argu);
-        n.f9.accept(this, argu);
-        n.f10.accept(this, argu);
-        n.f11.accept(this, argu);
-        n.f12.accept(this, argu);
+        String methodName = n.f2.f0.tokenImage;
+        semantic.type.Type returnType = n.f1.accept(typeVisitor);
+
+        builder.enterMethod(methodName, returnType);
+
+        n.f4.accept(this, builder); // parameters
+        n.f7.accept(this, builder); // locals
+
+        builder.exitMethod();
     }
 
     /**
@@ -131,8 +131,12 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
      * f1 -> FormalParameterTail()
      */
     public void visit(FormalParameterList n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
+        builder.startParsingParameters();
+
+        n.f0.accept(this, builder);
+        n.f1.accept(this, builder);
+
+        builder.stopParsingParameters();
     }
 
     /**
@@ -140,403 +144,9 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
      * f1 -> Identifier()
      */
     public void visit(FormalParameter n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-    }
+        String parameterName = n.f1.f0.tokenImage;
+        semantic.type.Type parameterType = n.f0.accept(typeVisitor);
 
-    /**
-     * f0 -> ( FormalParameterTerm() )*
-     */
-    public void visit(FormalParameterTail n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> ","
-     * f1 -> FormalParameter()
-     */
-    public void visit(FormalParameterTerm n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-    }
-
-    /**
-     * f0 -> ArrayType()
-     *       | BooleanType()
-     *       | IntegerType()
-     *       | Identifier()
-     */
-    public void visit(Type n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "int"
-     * f1 -> "["
-     * f2 -> "]"
-     */
-    public void visit(ArrayType n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "boolean"
-     */
-    public void visit(BooleanType n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "int"
-     */
-    public void visit(IntegerType n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> Block()
-     *       | AssignmentStatement()
-     *       | ArrayAssignmentStatement()
-     *       | IfStatement()
-     *       | WhileStatement()
-     *       | PrintStatement()
-     */
-    public void visit(Statement n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "{"
-     * f1 -> ( Statement() )*
-     * f2 -> "}"
-     */
-    public void visit(Block n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-    }
-
-    /**
-     * f0 -> Identifier()
-     * f1 -> "="
-     * f2 -> Expression()
-     * f3 -> ";"
-     */
-    public void visit(AssignmentStatement n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-    }
-
-    /**
-     * f0 -> Identifier()
-     * f1 -> "["
-     * f2 -> Expression()
-     * f3 -> "]"
-     * f4 -> "="
-     * f5 -> Expression()
-     * f6 -> ";"
-     */
-    public void visit(ArrayAssignmentStatement n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-        n.f4.accept(this, argu);
-        n.f5.accept(this, argu);
-        n.f6.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "if"
-     * f1 -> "("
-     * f2 -> Expression()
-     * f3 -> ")"
-     * f4 -> Statement()
-     * f5 -> "else"
-     * f6 -> Statement()
-     */
-    public void visit(IfStatement n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-        n.f4.accept(this, argu);
-        n.f5.accept(this, argu);
-        n.f6.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "while"
-     * f1 -> "("
-     * f2 -> Expression()
-     * f3 -> ")"
-     * f4 -> Statement()
-     */
-    public void visit(WhileStatement n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-        n.f4.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "System.out.println"
-     * f1 -> "("
-     * f2 -> Expression()
-     * f3 -> ")"
-     * f4 -> ";"
-     */
-    public void visit(PrintStatement n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-        n.f4.accept(this, argu);
-    }
-
-    /**
-     * f0 -> AndExpression()
-     *       | CompareExpression()
-     *       | PlusExpression()
-     *       | MinusExpression()
-     *       | TimesExpression()
-     *       | ArrayLookup()
-     *       | ArrayLength()
-     *       | MessageSend()
-     *       | Clause()
-     */
-    public void visit(Expression n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> Clause()
-     * f1 -> "&&"
-     * f2 -> Clause()
-     */
-    public void visit(AndExpression n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-    }
-
-    /**
-     * f0 -> PrimaryExpression()
-     * f1 -> "<"
-     * f2 -> PrimaryExpression()
-     */
-    public void visit(CompareExpression n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-    }
-
-    /**
-     * f0 -> PrimaryExpression()
-     * f1 -> "+"
-     * f2 -> PrimaryExpression()
-     */
-    public void visit(PlusExpression n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-    }
-
-    /**
-     * f0 -> PrimaryExpression()
-     * f1 -> "-"
-     * f2 -> PrimaryExpression()
-     */
-    public void visit(MinusExpression n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-    }
-
-    /**
-     * f0 -> PrimaryExpression()
-     * f1 -> "*"
-     * f2 -> PrimaryExpression()
-     */
-    public void visit(TimesExpression n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-    }
-
-    /**
-     * f0 -> PrimaryExpression()
-     * f1 -> "["
-     * f2 -> PrimaryExpression()
-     * f3 -> "]"
-     */
-    public void visit(ArrayLookup n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-    }
-
-    /**
-     * f0 -> PrimaryExpression()
-     * f1 -> "."
-     * f2 -> "length"
-     */
-    public void visit(ArrayLength n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-    }
-
-    /**
-     * f0 -> PrimaryExpression()
-     * f1 -> "."
-     * f2 -> Identifier()
-     * f3 -> "("
-     * f4 -> ( ExpressionList() )?
-     * f5 -> ")"
-     */
-    public void visit(MessageSend n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-        n.f4.accept(this, argu);
-        n.f5.accept(this, argu);
-    }
-
-    /**
-     * f0 -> Expression()
-     * f1 -> ExpressionTail()
-     */
-    public void visit(ExpressionList n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-    }
-
-    /**
-     * f0 -> ( ExpressionTerm() )*
-     */
-    public void visit(ExpressionTail n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> ","
-     * f1 -> Expression()
-     */
-    public void visit(ExpressionTerm n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-    }
-
-    /**
-     * f0 -> NotExpression()
-     *       | PrimaryExpression()
-     */
-    public void visit(Clause n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> IntegerLiteral()
-     *       | TrueLiteral()
-     *       | FalseLiteral()
-     *       | Identifier()
-     *       | ThisExpression()
-     *       | ArrayAllocationExpression()
-     *       | AllocationExpression()
-     *       | BracketExpression()
-     */
-    public void visit(PrimaryExpression n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> <INTEGER_LITERAL>
-     */
-    public void visit(IntegerLiteral n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "true"
-     */
-    public void visit(TrueLiteral n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "false"
-     */
-    public void visit(FalseLiteral n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> <IDENTIFIER>
-     */
-    public void visit(Identifier n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "this"
-     */
-    public void visit(ThisExpression n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "new"
-     * f1 -> "int"
-     * f2 -> "["
-     * f3 -> Expression()
-     * f4 -> "]"
-     */
-    public void visit(ArrayAllocationExpression n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-        n.f4.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "new"
-     * f1 -> Identifier()
-     * f2 -> "("
-     * f3 -> ")"
-     */
-    public void visit(AllocationExpression n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "!"
-     * f1 -> Clause()
-     */
-    public void visit(NotExpression n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-    }
-
-    /**
-     * f0 -> "("
-     * f1 -> Expression()
-     * f2 -> ")"
-     */
-    public void visit(BracketExpression n, SymbolTable.Builder builder) throws Exception {
-        n.f0.accept(this, builder);
-        n.f1.accept(this, builder);
-        n.f2.accept(this, builder);
+        builder.declareVariable(parameterName, parameterType);
     }
 }
