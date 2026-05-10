@@ -5,4 +5,9 @@ public class IntArrayType implements Type {
     public String getName() {
         return "int[]";
     }
+
+    @Override
+    public boolean isArrayType() {
+        return true;
+    }
 }

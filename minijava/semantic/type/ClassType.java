@@ -11,4 +11,9 @@ public class ClassType implements Type {
     public String getName() {
         return className;
     }
+
+    @Override
+    public boolean isClassType() {
+        return true;
+    }
 }

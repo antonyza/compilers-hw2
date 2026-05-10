@@ -1,6 +1,7 @@
 package semantic.symbol;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
@@ -23,7 +24,12 @@ public class ClassSymbol extends Symbol{
     // checks on parents as well
     public boolean hasField(String fieldName) {
         return hasLocalField(fieldName) || (parent != null && parent.hasField(fieldName));
+    }
 
+    // read-only view of all methods with a given name
+    // searches inherited methods from the parents as well
+    public List<MethodSymbol> getAllMethodsWithName(String methodName) {
+        List<MethodSymbol> methodList = new LinkedList<>();
     }
 
 

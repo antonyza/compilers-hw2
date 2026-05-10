@@ -5,4 +5,9 @@ public class IntType implements Type {
     public String getName() {
         return "int";
     }
+
+    @Override
+    public boolean isPrimitive() {
+        return true;
+    }
 }

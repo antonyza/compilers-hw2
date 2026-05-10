@@ -5,4 +5,9 @@ public class BooleanType implements Type {
     public String getName() {
         return "boolean";
     }
+
+    @Override
+    public boolean isPrimitive() {
+        return true;
+    }
 }

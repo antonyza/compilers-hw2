@@ -1,10 +1,13 @@
 package semantic.symbol;
 
 import semantic.exception.SemanticException;
+import semantic.type.ClassType;
 import semantic.type.Type;
 
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 
@@ -25,7 +28,7 @@ public class SymbolTable {
     }
 
     // throw exception on null
-    public ClassSymbol getClassOrThrow(String className, Supplier<SemanticException> exceptionSupplier) throws SemanticException {
+    public ClassSymbol getClassOrThrow(String className, Supplier<RuntimeException> exceptionSupplier) throws RuntimeException {
         ClassSymbol classSymbol = getClass(className);
         if (classSymbol == null) {
             throw exceptionSupplier.get();
@@ -38,6 +41,32 @@ public class SymbolTable {
     }
 
 
+    // is child a subtype of parent?
+    public boolean isSubType(Type child, Type parent) throws RuntimeException {
+        // same type names -> same type -> subtyping
+        if (child.isExactly(parent)){
+            return true;
+        }
+
+        // if both types are classes then we need to check the class hierarchy
+        // "climb" from the child class to all of its parents until we find the parent
+        // if we dont find it then its not subtyping
+        if (child.isClassType() && parent.isClassType()) {
+            ClassSymbol currentClass = getClassOrThrow(child.getName(), () -> new RuntimeException("Error: Subtype check for class '" + child.getName() + "' which is not defined."));
+
+            while (currentClass != null) {
+                if (currentClass.name.equals(parent.getName())) { // found parent -> subtyping
+                    return true;
+                }
+                currentClass = currentClass.parent;
+            }
+        }
+
+        // no other case for subtyping
+        return false;
+    }
+
+
 
 
 
@@ -46,14 +75,17 @@ public class SymbolTable {
     // ----------------------
     // The symbol table builder works like a symbol table stack by saving the class and method it is currently in.
     // All checks on what a symbol (class, method, variable) is allowed to have/be are performed inside here.
-    // A symbol is considered "final" after the builder exits it, meaning its finished building it.
-    // For example, method overloading checks are performed during the "exit" after every parameter is declared.
+    // When declaring a variable anywhere, it will be declared as a class field, method parameter or
+    // local method variable depending on where it is currently (class/method).
+    // A symbol is considered "final" after the builder exits it, meaning its finished building it and that class or method is declared fully.
+    // As such, method overloading checks are performed during the "exit" in order to know the final parameters that it has.
 
     public static class Builder {
         private final SymbolTable symbolTable = new SymbolTable();
 
         private ClassSymbol currentClass = null;
         private MethodSymbol currentMethod = null;
+        private boolean parsingParameters = false;
 
 
         // --------------------- CLASSES ---------------------
@@ -81,27 +113,6 @@ public class SymbolTable {
             ClassSymbol classSymbol = new ClassSymbol(className, symbolTable.getClass(parentName));
             symbolTable.declareClass(classSymbol);
             this.currentClass = classSymbol;
-        }
-
-        public void declareClassField(String fieldName, Type type) throws SemanticException {
-            // general
-            if (currentClass == null) {
-                throw new SemanticException("Class fields (" + fieldName + ") outside of a class are not allowed.");
-            }
-            if (currentMethod != null) {
-                throw new SemanticException("Class fields (" + fieldName + ") inside of a method (" + currentMethod.name + ") are not allowed.");
-            }
-
-
-            // field logic
-            if (currentClass.hasLocalField(fieldName)) {
-                throw new SemanticException("Field variable '" + fieldName + "' is defined more than once in class '" + currentClass.name + "'.");
-            }
-
-
-            // add
-            VariableSymbol variableSymbol = new VariableSymbol(fieldName, currentClass, VariableSymbol.Kind.FIELD, type);
-            currentClass.declareField(variableSymbol);
         }
 
         public void exitClass() {
@@ -137,38 +148,30 @@ public class SymbolTable {
             // add
             MethodSymbol methodSymbol = new MethodSymbol(currentClass, methodName, returnType);
             currentClass.declareMethod(methodSymbol);
-            this.currentMethod = methodSymbol;
+            currentMethod = methodSymbol;
         }
 
-        public void declareMethodParameter(String parameterName, Type type) throws SemanticException {
-            declareMethodVariable(parameterName, type, VariableSymbol.Kind.PARAMETER);
-        }
-
-        public void declareMethodLocal(String localName, Type type) throws SemanticException {
-            declareMethodVariable(localName, type, VariableSymbol.Kind.LOCAL);
-        }
-
-        private void declareMethodVariable(String variableName, Type type, VariableSymbol.Kind kind) throws SemanticException {
-            // general
-            if (currentClass == null) {
-                throw new SemanticException("Cannot declare a method variable (" + variableName + ") outside of a class.");
+        public void startParsingParameters() {
+            if (currentClass == null || currentMethod == null) {
+                throw new RuntimeException("Error: Cannot parse method parameters while not in a class or method!");
             }
-            if (currentMethod == null) {
-                throw new SemanticException("Cannot declare a method variable (" + variableName + ") outside of a method.");
+            if (parsingParameters) {
+                throw new RuntimeException("Error: Cannot re-start method parameter parsing while it has already started!");
             }
 
-
-            // variable logic
-            if (currentMethod.hasVariable(variableName)) {
-                throw new SemanticException("Variable '" + variableName + "' is defined more than once in method '" + currentMethod.name + "'.");
-            }
-
-
-            // add
-            VariableSymbol variableSymbol = new VariableSymbol(variableName, currentMethod, kind, type);
-            currentMethod.addVariable(variableSymbol);
+            parsingParameters = true;
         }
 
+        public void stopParsingParameters() {
+            if (currentClass == null || currentMethod == null) {
+                throw new RuntimeException("Error: Cannot stop method parameter parsing while not in a class or method!");
+            }
+            if (!parsingParameters) {
+                throw new RuntimeException("Error: Cannot stop method parameter parsing while its already stopped!");
+            }
+
+            parsingParameters = false;
+        }
 
         public void exitMethod() throws SemanticException {
             // general
@@ -182,12 +185,62 @@ public class SymbolTable {
 
             // method logic
             // method must either have a unique name or overload existing methods with the same name
-
+            currentClass.
 
 
             currentMethod = null;
         }
 
+
+
+
+
+
+        // --------------------- VARIABLES ---------------------
+        public void declareVariable(String variableName, Type type) throws SemanticException {
+            if (currentClass != null && currentMethod != null) { // in method -> parameter or local variable
+                if (parsingParameters) {
+                    declareMethodParameter(variableName, type);
+                } else {
+                    declareMethodLocal(variableName, type);
+                }
+            } else if (currentClass != null) { // not in method -> in class -> class field
+                declareClassField(variableName, type);
+            } else {
+                throw new SemanticException("Cannot declare a variable outside of a class.");
+            }
+        }
+
+        private void declareClassField(String fieldName, Type type) throws SemanticException {
+            // field logic
+            if (currentClass.hasLocalField(fieldName)) {
+                throw new SemanticException("Field variable '" + fieldName + "' is defined more than once in class '" + currentClass.name + "'.");
+            }
+
+            // add
+            VariableSymbol variableSymbol = new VariableSymbol(fieldName, currentClass, VariableSymbol.Kind.FIELD, type);
+            currentClass.declareField(variableSymbol);
+        }
+
+
+        private void declareMethodParameter(String parameterName, Type type) throws SemanticException {
+            declareMethodVariable(parameterName, type, VariableSymbol.Kind.PARAMETER);
+        }
+
+        private void declareMethodLocal(String localName, Type type) throws SemanticException {
+            declareMethodVariable(localName, type, VariableSymbol.Kind.LOCAL);
+        }
+
+        private void declareMethodVariable(String variableName, Type type, VariableSymbol.Kind kind) throws SemanticException {
+            // variable logic
+            if (currentMethod.hasVariable(variableName)) {
+                throw new SemanticException("Variable '" + variableName + "' is defined more than once in method '" + currentMethod.name + "'.");
+            }
+
+            // add
+            VariableSymbol variableSymbol = new VariableSymbol(variableName, currentMethod, kind, type);
+            currentMethod.addVariable(variableSymbol);
+        }
 
 
 
@@ -214,5 +267,32 @@ public class SymbolTable {
 
     void declareClass(ClassSymbol classSymbol) {
         classes.put(classSymbol.name, classSymbol);
+    }
+
+    boolean isValidOverload(MethodSymbol method1, MethodSymbol method2) {
+        if (!Objects.equals(method1.name, method2.name)) { // must have same names to overload
+            throw new RuntimeException("Error: Comparing overloads for methods with different names.");
+        }
+
+        // different parameter size -> overload
+        if (method1.getParameters().size() != method2.getParameters().size()) {
+            return true;
+        }
+
+        // check parameters one by one to see if they are completely different types
+        Iterator<VariableSymbol> iter1 = method1.getParameters().iterator();
+        Iterator<VariableSymbol> iter2 = method2.getParameters().iterator();
+        while (iter1.hasNext() && iter2.hasNext()) {
+            Type type1 = iter1.next().type;
+            Type type2 = iter2.next().type;
+
+            // if the types arent subtypes between each other then its a valid overload
+            if (!isSubType(type1, type2) && !isSubType(type2, type1)) {
+                return true;
+            }
+        }
+
+        // didnt find different parameters -> not valid
+        return false;
     }
 }
