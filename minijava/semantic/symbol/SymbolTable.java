@@ -38,25 +38,20 @@ public class SymbolTable {
     }
 
 
-    // is child a subtype of parent?
-    public boolean isSubType(Type child, Type parent) throws RuntimeException {
+    // is type1 a subtype of type2?
+    public boolean isSubType(Type type1, Type type2) throws RuntimeException {
         // same type names -> same type -> subtyping
-        if (child.isExactly(parent)){
+        if (type1.isExactly(type2)){
             return true;
         }
 
         // if both types are classes then we need to check the class hierarchy
-        // "climb" from the child class to all of its parents until we find the parent
-        // if we dont find it then its not subtyping
-        if (child.isClassType() && parent.isClassType()) {
-            ClassSymbol currentClass = getClassOrThrow(child.getName(), () -> new RuntimeException("Error: Subtype check for class '" + child.getName() + "' which is not defined."));
+        // type1 must be a child of type2
+        if (type1.isClassType() && type2.isClassType()) {
+            ClassSymbol childClass = getClassOrThrow(type1.getName(), () -> new RuntimeException("Error: Subtype check for class '" + type1.getName() + "' which is not defined."));
+            ClassSymbol parentClass = getClassOrThrow(type2.getName(), () -> new RuntimeException("Error: Subtype check for class '" + type2.getName() + "' which is not defined."));
 
-            while (currentClass != null) {
-                if (currentClass.name.equals(parent.getName())) { // found parent -> subtyping
-                    return true;
-                }
-                currentClass = currentClass.parent;
-            }
+            return childClass.isChildOf(parentClass);
         }
 
         // no other case for subtyping
@@ -75,7 +70,7 @@ public class SymbolTable {
     // When declaring a variable anywhere, it will be declared as a class field, method parameter or
     // local method variable depending on where it is currently (class/method).
     // A symbol is considered "final" after the builder exits it, meaning its finished building it and that class or method is declared fully.
-    // As such, method overloading checks are performed during the "exit" in order to know the final parameters that it has.
+    // As such, method overloading/overriding checks are performed during the "exit" to know the final parameters that it has.
 
     public static class Builder {
         private final SymbolTable symbolTable = new SymbolTable();
@@ -179,15 +174,19 @@ public class SymbolTable {
             }
 
 
-            // overload check
-            // method must either have a unique name or correctly overload existing methods with the same name
-            for (MethodSymbol methodSymbol : currentClass.getAllMethodsWithName(currentMethod.name)) {
-                if (methodSymbol != currentMethod && !symbolTable.isValidOverload(methodSymbol, currentMethod)) {
-                    throw new SemanticException("Invalid overloading for method '" + currentMethod.name + "' in class '" + currentClass.name + "'. Conflicts with method '" + methodSymbol.name + "'");
+            // method logic
+            // method must either have a unique name or correctly overload/override existing methods with the same name
+            // if its not a valid overload then it must be an override
+            // if its still not then error
+            for (MethodSymbol otherMethod : currentClass.getAllMethodsWithName(currentMethod.name)) {
+                if (otherMethod == currentMethod) continue;
+
+                if (!symbolTable.isValidOverload(currentMethod, otherMethod) && !currentMethod.overrides(otherMethod)) {
+                    throw new SemanticException("Invalid overloading or overriding for method '" + currentMethod.name + "' in class '" + currentClass.name + "'. Conflicts with method '" + otherMethod.name + "' in class '" + otherMethod.declaringClass.name + "'.");
                 }
             }
 
-            // overload check successful
+            // overload check successful -> method declaration done
             currentMethod = null;
         }
 
@@ -269,9 +268,9 @@ public class SymbolTable {
         classes.put(classSymbol.name, classSymbol);
     }
 
-    boolean isValidOverload(MethodSymbol method1, MethodSymbol method2) {
-        if (!Objects.equals(method1.name, method2.name)) { // must have same names to overload
-            throw new RuntimeException("Error: Comparing overloads for methods with different names.");
+    boolean isValidOverload(MethodSymbol method1, MethodSymbol method2) throws IllegalArgumentException {
+        if (!Objects.equals(method1.name, method2.name)) { // must have same names to check overloading
+            throw new IllegalArgumentException("Error: Comparing overloads for methods with different names.");
         }
 
         // different parameter size -> overload
@@ -279,7 +278,7 @@ public class SymbolTable {
             return true;
         }
 
-        // check parameters one by one to see if they are completely different types
+        // same size -> check parameters one by one to see if they are unrelated types
         Iterator<VariableSymbol> iter1 = method1.getParameters().iterator();
         Iterator<VariableSymbol> iter2 = method2.getParameters().iterator();
         while (iter1.hasNext() && iter2.hasNext()) {
@@ -292,7 +291,7 @@ public class SymbolTable {
             }
         }
 
-        // didnt find different parameters -> not valid
+        // didnt find at least one unrelated parameter pair -> not valid
         return false;
     }
 }

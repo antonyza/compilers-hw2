@@ -17,16 +17,60 @@ public class MethodSymbol extends Symbol{
         this.returnType = returnType;
     }
 
+
+
+
     // checks if a given variable name is in either the parameter or local variables
     // java does not allow the same names on parameters and locals
     public boolean hasVariable(String name) {
         return parameters.containsKey(name) || locals.containsKey(name);
     }
 
+
+    public boolean overrides(MethodSymbol otherMethod) {
+        // names must match
+        if (!this.name.equals(otherMethod.name)){
+            return false;
+        }
+
+        // return types must match exactly
+        if (this.returnType.isExactly(otherMethod.returnType)){
+            return false;
+        }
+
+        // parameter count must match
+        if (this.getParameters().size() != otherMethod.getParameters().size()) {
+            return false;
+        }
+
+        // parameter types must match exactly one by one
+        Iterator<VariableSymbol> thisIter = this.getParameters().iterator();
+        Iterator<VariableSymbol> otherIter = otherMethod.getParameters().iterator();
+        while (thisIter.hasNext() && otherIter.hasNext()) {
+            Type thisType = thisIter.next().type;
+            Type otherType = otherIter.next().type;
+
+            if (!thisType.isExactly(otherType)) {
+                return false;
+            }
+        }
+
+        // this method's class must inherit from the other method's class
+        return this.declaringClass.isChildOf(otherMethod.declaringClass);
+    }
+
+
     // read only view of parameters in the order they were declared
     public Collection<VariableSymbol> getParameters() {
         return Collections.unmodifiableCollection(parameters.values());
     }
+
+
+
+
+
+
+
 
 
     // ---------------------
