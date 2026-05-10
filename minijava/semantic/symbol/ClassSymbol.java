@@ -72,7 +72,7 @@ public class ClassSymbol extends Symbol{
     public MethodSymbol getMethod(String methodName, List<Type> parameterTypes) {
         for (MethodSymbol methodSymbol : getAllMethodsWithName(methodName)) {
             // different parameter size -> not this method
-            if (methodSymbol.getParameters().size() == parameterTypes.size()) continue;
+            if (methodSymbol.getParameters().size() != parameterTypes.size()) continue;
 
             // same parameter size -> check types one by one to match exactly
             Iterator<VariableSymbol> declaredParamsIter = methodSymbol.getParameters().iterator();

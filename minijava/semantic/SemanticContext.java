@@ -7,6 +7,7 @@ import semantic.type.Type;
 
 import java.util.List;
 
+// helper class to traverse the symbol table effectively
 public class SemanticContext {
 
     private final SymbolTable symbolTable;
@@ -19,6 +20,8 @@ public class SemanticContext {
 
 
 
+    // the following enter/exit methods change the semantic context
+    // used when entering/exiting a class/method declaration for the typechecking visitor so it has the correct context
     public void enterClass(String className) throws RuntimeException {
         if (currentClass != null) {
             throw new RuntimeException("Error: Cannot enter a new class when already in one.");
@@ -57,12 +60,27 @@ public class SemanticContext {
 
     public void exitMethod() throws RuntimeException {
         if (currentClass == null) {
-            throw new RuntimeException("Error: Cannot exit method while not in a class!");
+            throw new RuntimeException("Error: Cannot exit method while not in a class.");
         }
         if (currentMethod == null) {
-            throw new RuntimeException("Error: Cannot exit method while not in one!");
+            throw new RuntimeException("Error: Cannot exit method while not in one.");
         }
 
         currentMethod = null;
+    }
+
+
+
+
+
+
+
+    // the following lookup based on the current semantic context
+    public Type getVariableType(String variableName) {
+        if (currentClass == null) {
+            throw new RuntimeException("Error: Cannot lookup a variable while not in a class.");
+        }
+
+        return null;
     }
 }

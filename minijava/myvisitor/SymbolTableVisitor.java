@@ -36,7 +36,7 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
         String mainArgsName = n.f11.f0.tokenImage;
 
         builder.enterClass(className, null);
-        builder.enterMethod("main", new VoidType());
+        builder.enterMethod(n.f6.tokenImage, new VoidType());
 
         // main method parameters
         builder.startParsingParameters();
