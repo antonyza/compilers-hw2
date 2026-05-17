@@ -2,6 +2,7 @@ package myvisitor;
 
 import semantic.SemanticContext;
 import semantic.exception.SemanticException;
+import semantic.symbol.ClassSymbol;
 import semantic.symbol.VariableSymbol;
 import semantic.type.IntType;
 import semantic.type.StringArrayType;
@@ -37,6 +38,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f16 -> "}"
      * f17 -> "}"
      */
+    @Override
     public Type visit(MainClass n, SemanticContext context) throws Exception {
         context.enterClass(n.f1.f0.tokenImage);
         context.enterMethod(n.f6.tokenImage, List.of(Types.STRING_ARRAY));
@@ -57,6 +59,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f4 -> ( MethodDeclaration() )*
      * f5 -> "}"
      */
+    @Override
     public Type visit(ClassDeclaration n, SemanticContext context) throws Exception {
         context.enterClass(n.f1.f0.tokenImage);
 
@@ -76,6 +79,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f6 -> ( MethodDeclaration() )*
      * f7 -> "}"
      */
+    @Override
     public Type visit(ClassExtendsDeclaration n, SemanticContext context) throws Exception {
         context.enterClass(n.f1.f0.tokenImage);
 
@@ -101,6 +105,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f11 -> ";"
      * f12 -> "}"
      */
+    @Override
     public Type visit(MethodDeclaration n, SemanticContext context) throws Exception {
 
         Type declaredReturnType = n.f1.accept(typeVisitor);
@@ -161,14 +166,16 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f2 -> Expression()
      * f3 -> ";"
      */
+    @Override
     public Type visit(AssignmentStatement n, SemanticContext context) throws Exception {
 
-        VariableSymbol identifier = context.lookupVariable(n.f0.f0.tokenImage); // exception if not found
+        Type identifierType = n.f0.accept(this, context);
+        String identifierName = n.f0.f0.tokenImage;
         Type expressionType = n.f2.accept(this, context);
 
         // compatible types?
-        if (!context.canAssign(identifier.type,  expressionType)) {
-            throw new SemanticException("Cannot assign expression of type '" + expressionType.getName() + "' to identifier '" + identifier.toString() + "' of type '" + identifier.type.getName() + "'. " + context.encounterErrorMessage());
+        if (!context.canAssign(identifierType,  expressionType)) {
+            throw new SemanticException("Cannot assign expression of type '" + expressionType.getName() + "' to identifier '" + identifierName + "' of type '" + identifierType.getName() + "'. " + context.encounterErrorMessage());
         }
 
         return null; // statements dont return anything
@@ -183,23 +190,25 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f5 -> Expression()
      * f6 -> ";"
      */
+    @Override
     public Type visit(ArrayAssignmentStatement n, SemanticContext context) throws Exception {
         // is the identifier of array type?
-        VariableSymbol identifier = context.lookupVariable(n.f0.f0.tokenImage); // exception if not found
-        if (!identifier.type.isArrayType()){
-            throw new SemanticException("Identifier '" + identifier.toString() + "' of type '" + identifier.type.getName() + "' cannot be used as an array. " + context.encounterErrorMessage());
+        Type identifierType = n.f0.accept(this, context);
+        String identifierName = n.f0.f0.tokenImage;
+        if (!identifierType.isArrayType()){
+            throw new SemanticException("Identifier '" + identifierName + "' of type '" + identifierType.getName() + "' cannot be used as an array. " + context.encounterErrorMessage());
         }
 
         // is expression type inside the brackets an integer?
         Type bracketsExpressionType = n.f2.accept(this, context);
         if (!bracketsExpressionType.isExactly(Types.INT)){
-            throw new SemanticException("Index in array '" + identifier.toString() + "' is of type '" + bracketsExpressionType.getName() + "'; expected integer type. " + context.encounterErrorMessage());
+            throw new SemanticException("Index in array '" + identifierName + "' is of type '" + bracketsExpressionType.getName() + "'; expected integer type. " + context.encounterErrorMessage());
         }
 
         // is assignment expression an int as well? (we only have int arrays)
         Type assignExpressionType = n.f5.accept(this, context);
         if (!assignExpressionType.isExactly(Types.INT)) {
-            throw new SemanticException("Cannot assign type '" + assignExpressionType.getName() + "' to an element of array '" + identifier.name + "'. " + context.encounterErrorMessage());
+            throw new SemanticException("Cannot assign type '" + assignExpressionType.getName() + "' to elements of array '" + identifierName + "' of type '" + identifierType.getName() + "'. " + context.encounterErrorMessage());
         }
 
         return null;
@@ -214,6 +223,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f5 -> "else"
      * f6 -> Statement()
      */
+    @Override
     public Type visit(IfStatement n, SemanticContext context) throws Exception {
 
         // is the condition expression of boolean type?
@@ -236,6 +246,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f3 -> ")"
      * f4 -> Statement()
      */
+    @Override
     public Type visit(WhileStatement n, SemanticContext context) throws Exception {
 
         // is the condition expression of boolean type?
@@ -257,6 +268,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f3 -> ")"
      * f4 -> ";"
      */
+    @Override
     public Type visit(PrintStatement n, SemanticContext context) throws Exception {
 
         // is print expression of int type?
@@ -273,6 +285,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f1 -> "&&"
      * f2 -> Clause()
      */
+    @Override
     public Type visit(AndExpression n, SemanticContext context) throws Exception {
         // clause types must be booleans
         Type left = n.f0.accept(this, context);
@@ -294,11 +307,12 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f1 -> "<"
      * f2 -> PrimaryExpression()
      */
+    @Override
     public Type visit(CompareExpression n, SemanticContext context) throws Exception {
         Type left = n.f0.accept(this, context);
         Type right = n.f2.accept(this, context);
 
-        checkBinaryIntegerExpression(left, right, "+", context);
+        checkBinaryIntegerExpression(left, right, "<", context);
         return Types.BOOLEAN;
     }
 
@@ -307,6 +321,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f1 -> "+"
      * f2 -> PrimaryExpression()
      */
+    @Override
     public Type visit(PlusExpression n, SemanticContext context) throws Exception {
         Type left = n.f0.accept(this, context);
         Type right = n.f2.accept(this, context);
@@ -320,6 +335,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f1 -> "-"
      * f2 -> PrimaryExpression()
      */
+    @Override
     public Type visit(MinusExpression n, SemanticContext context) throws Exception {
         Type left = n.f0.accept(this, context);
         Type right = n.f2.accept(this, context);
@@ -333,6 +349,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f1 -> "*"
      * f2 -> PrimaryExpression()
      */
+    @Override
     public Type visit(TimesExpression n, SemanticContext context) throws Exception {
         Type left = n.f0.accept(this, context);
         Type right = n.f2.accept(this, context);
@@ -357,6 +374,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f2 -> PrimaryExpression()
      * f3 -> "]"
      */
+    @Override
     public Type visit(ArrayLookup n, SemanticContext context) throws Exception {
         // left type must be an array, right one must be an integer index
         Type left = n.f0.accept(this, context);
@@ -378,6 +396,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f1 -> "."
      * f2 -> "length"
      */
+    @Override
     public Type visit(ArrayLength n, SemanticContext context) throws Exception {
         // expression type must be an array
         Type expression = n.f0.accept(this, context);
@@ -386,7 +405,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
             throw new SemanticException("Array length lookup must be performed in an array type 'int[]'; got '" + expression.getName() + "'. " + context.encounterErrorMessage());
         }
 
-        return Types.INT; // length of an array is an int
+        return Types.INT; // the length of an array is an int
     }
 
     /**
@@ -397,125 +416,98 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f4 -> ( ExpressionList() )?
      * f5 -> ")"
      */
+    @Override
     public Type visit(MessageSend n, SemanticContext context) throws Exception {
-        // expression type must be a class
+        // primary expression type must be a class
         Type expression = n.f0.accept(this, context);
+        String methodName = n.f2.f0.tokenImage;
         if (!expression.isClassType()) {
-            throw new SemanticException("Cannot call method '" + n.f2.f0.tokenImage + "' on a non-class type '" + expression.getName() + "'. " + context.encounterErrorMessage());
+            throw new SemanticException("Cannot call method '" + methodName + "' on a non-class type '" + expression.getName() + "'. " + context.encounterErrorMessage());
         }
 
-        // get the method call (argument) types from the expression list
-        List<Type> callTypes = new LinkedList<>();
+
+        // get the method argument types from the expression list
+        List<Type> argumentTypes = new LinkedList<>();
         if (n.f4.present()) {
-            callTypes = extractParameterTypes((FormalParameterList) n.f4.node);
+            argumentTypes = extractArgumentTypes((ExpressionList) n.f4.node, context);
         }
 
 
+        // find the compatible method (subtyping included) and return its return type
+        // exception if not found
+        return context.resolveMethodCall(expression.getName(), methodName, argumentTypes).returnType;
     }
-    private List<Type> extractCallTypes(ExpressionList expressionList, SemanticContext context) throws Exception {
-        List<Type> callTypes = new LinkedList<>();
+    private List<Type> extractArgumentTypes(ExpressionList expressionList, SemanticContext context) throws Exception {
+        List<Type> argumentTypes = new LinkedList<>();
 
         // add first
-        Type callType = expressionList.f0.accept(this, context);
-        callTypes.add(callType);
+        Type arg = expressionList.f0.accept(this, context);
+        argumentTypes.add(arg);
 
         // then the rest from the tail
         ExpressionTail tail = expressionList.f1;
         if (tail.f0.present()) {
             for (int i = 0; i < tail.f0.size(); i++) {
                 ExpressionTerm term = (ExpressionTerm) tail.f0.elementAt(i);
-                callType = term.f1.accept(this, context);
-                callTypes.add(callType);
+                arg = term.f1.accept(this, context);
+                argumentTypes.add(arg);
             }
         }
 
-        return callTypes;
+        return argumentTypes;
     }
 
-    /**
-     * f0 -> Expression()
-     * f1 -> ExpressionTail()
-     */
-    public R visit(ExpressionList n, A argu) throws Exception {
-        R _ret=null;
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        return _ret;
-    }
 
-    /**
-     * f0 -> ( ExpressionTerm() )*
-     */
-    public R visit(ExpressionTail n, A argu) throws Exception {
-        return n.f0.accept(this, argu);
-    }
 
-    /**
-     * f0 -> ","
-     * f1 -> Expression()
-     */
-    public R visit(ExpressionTerm n, A argu) throws Exception {
-        R _ret=null;
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        return _ret;
-    }
-
-    /**
-     * f0 -> NotExpression()
-     *       | PrimaryExpression()
-     */
-    public R visit(Clause n, A argu) throws Exception {
-        return n.f0.accept(this, argu);
-    }
-
-    /**
-     * f0 -> IntegerLiteral()
-     *       | TrueLiteral()
-     *       | FalseLiteral()
-     *       | Identifier()
-     *       | ThisExpression()
-     *       | ArrayAllocationExpression()
-     *       | AllocationExpression()
-     *       | BracketExpression()
-     */
-    public R visit(PrimaryExpression n, A argu) throws Exception {
-        return n.f0.accept(this, argu);
-    }
 
     /**
      * f0 -> <INTEGER_LITERAL>
      */
-    public R visit(IntegerLiteral n, A argu) throws Exception {
-        return n.f0.accept(this, argu);
+    @Override
+    public Type visit(IntegerLiteral n, SemanticContext context) throws Exception {
+        return Types.INT;
     }
 
     /**
      * f0 -> "true"
      */
-    public R visit(TrueLiteral n, A argu) throws Exception {
-        return n.f0.accept(this, argu);
+    @Override
+    public Type visit(TrueLiteral n, SemanticContext context) throws Exception {
+        return Types.BOOLEAN;
     }
 
     /**
      * f0 -> "false"
      */
-    public R visit(FalseLiteral n, A argu) throws Exception {
-        return n.f0.accept(this, argu);
+    @Override
+    public Type visit(FalseLiteral n, SemanticContext context) throws Exception {
+        return Types.BOOLEAN;
     }
 
     /**
      * f0 -> <IDENTIFIER>
      */
-    public R visit(Identifier n, A argu) throws Exception {
-        return n.f0.accept(this, argu);
+    @Override
+    public Type visit(Identifier n, SemanticContext context) throws Exception {
+        // visiting this only for variables that have types
+        // doesnt work for class/method symbols (identifiers)
+        String identifierName = n.f0.tokenImage;
+
+        return context.lookupVariable(identifierName).type;
     }
 
     /**
      * f0 -> "this"
      */
-    public R visit(ThisExpression n, A argu) throws Exception {
-        return n.f0.accept(this, argu);
+    @Override
+    public Type visit(ThisExpression n, SemanticContext context) throws Exception {
+        ClassSymbol currentClass = context.getCurrentClass();
+
+        if (currentClass == null) {
+            throw new SemanticException("'this' expression used outside of a class.");
+        }
+
+        return Types.getClassType(currentClass.name);
     }
 
     /**
@@ -525,14 +517,15 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f3 -> Expression()
      * f4 -> "]"
      */
-    public R visit(ArrayAllocationExpression n, A argu) throws Exception {
-        R _ret=null;
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-        n.f4.accept(this, argu);
-        return _ret;
+    @Override
+    public Type visit(ArrayAllocationExpression n, SemanticContext context) throws Exception {
+        // expression must be an integer
+        Type expressionType = n.f3.accept(this, context);
+
+        if (!expressionType.isExactly(Types.INT)) {
+            throw new SemanticException("Array allocation expression must be of type 'int'; got '" + expressionType.getName() + "'. " + context.encounterErrorMessage());
+        }
+        return Types.INT_ARRAY;
     }
 
     /**
@@ -541,24 +534,31 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f2 -> "("
      * f3 -> ")"
      */
-    public R visit(AllocationExpression n, A argu) throws Exception {
-        R _ret=null;
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-        return _ret;
+    @Override
+    public Type visit(AllocationExpression n, SemanticContext context) throws Exception {
+        // class must exist
+        String className = n.f1.f0.tokenImage;
+        if (!context.getSymbolTable().hasClass(className)) {
+            throw new SemanticException("Cannot allocate class '" + className + "' because it is not defined. " + context.encounterErrorMessage());
+        }
+
+        return Types.getClassType(className);
     }
 
     /**
      * f0 -> "!"
      * f1 -> Clause()
      */
-    public R visit(NotExpression n, A argu) throws Exception {
-        R _ret=null;
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        return _ret;
+    @Override
+    public Type visit(NotExpression n, SemanticContext context) throws Exception {
+        // clause must be boolean
+        Type clauseType = n.f1.accept(this, context);
+
+        if (!clauseType.isExactly(Types.BOOLEAN)) {
+            throw new SemanticException("Not expression clause must be of type 'boolean'; got '" + clauseType.getName() + "'. " + context.encounterErrorMessage());
+        }
+
+        return Types.BOOLEAN;
     }
 
     /**
@@ -566,11 +566,9 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f1 -> Expression()
      * f2 -> ")"
      */
-    public R visit(BracketExpression n, A argu) throws Exception {
-        R _ret=null;
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        return _ret;
+    @Override
+    public Type visit(BracketExpression n, SemanticContext context) throws Exception {
+        // the bracket expression type is the same as the inner expression type
+        return n.f1.accept(this, context);
     }
 }

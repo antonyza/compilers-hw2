@@ -22,6 +22,10 @@ public class SemanticContext {
     }
 
 
+    public SymbolTable getSymbolTable() {
+        return symbolTable;
+    }
+
 
     // the following enter/exit methods change the semantic context
     // used when entering/exiting a class/method declaration for the typechecking visitor so it has the correct context
@@ -80,6 +84,12 @@ public class SemanticContext {
         return currentMethod;
     }
 
+
+
+
+
+
+
     // lookup based on the current semantic context
     public VariableSymbol lookupVariable(String variableName) {
         if (currentClass == null) {
@@ -121,9 +131,10 @@ public class SemanticContext {
             throw new SemanticException("Class '" + className + "' is not defined for the method call '" + methodName + "(" + args + ")'. " + encounterErrorMessage());
         }
 
-        // find the method from the class
+        // find the compatible method from the class
         MethodSymbol methodSymbol = classSymbol.resolveMethod(methodName, argumentTypes, symbolTable);
 
+        // method not found
         if (methodSymbol == null) {
             throw new SemanticException("Method '" + methodName + "' with the given argument types cannot be resolved in class '" + className + "'. " + encounterErrorMessage());
         }
