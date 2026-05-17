@@ -59,7 +59,6 @@ public class MethodSymbol extends Symbol{
 
     // --------------- variables ---------------
 
-
     // checks if a given variable name is in either the method's parameter or local variables
     // java does not allow the same names on parameters and locals
     public boolean hasMethodVariable(String name) {

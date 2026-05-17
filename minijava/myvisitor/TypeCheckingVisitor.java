@@ -157,7 +157,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
             throw new SemanticException("Cannot assign expression of type '" + expressionType.getName() + "' to identifier '" + identifier.toString() + "' of type '" + identifier.type.getName() + "'. " + context.encounterErrorMessage());
         }
 
-        return null;
+        return null; // statements dont return anything
     }
 
     /**
@@ -172,7 +172,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
     public Type visit(ArrayAssignmentStatement n, SemanticContext context) throws Exception {
         // is the identifier of array type?
         VariableSymbol identifier = context.lookupVariable(n.f0.f0.tokenImage); // exception if not found
-        if (!identifier.type.isClassType()){
+        if (!identifier.type.isArrayType()){
             throw new SemanticException("Identifier '" + identifier.toString() + "' of type '" + identifier.type.getName() + "' cannot be used as an array. " + context.encounterErrorMessage());
         }
 
@@ -182,9 +182,11 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
             throw new SemanticException("Index in array '" + identifier.toString() + "' is of type '" + bracketsExpressionType.getName() + "'; expected integer type. " + context.encounterErrorMessage());
         }
 
-        // is assignment legal?
+        // is assignment expression an int as well? (we only have int arrays)
         Type assignExpressionType = n.f5.accept(this, context);
-        if (!context.canAssign(identifier.type,  assignExpressionType)) {}
+        if (!assignExpressionType.isExactly(Types.INT)) {
+            throw new SemanticException("Cannot assign type '" + assignExpressionType.getName() + "' to an element of array '" + identifier.name + "'. " + context.encounterErrorMessage());
+        }
 
         return null;
     }

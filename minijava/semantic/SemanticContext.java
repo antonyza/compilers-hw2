@@ -103,7 +103,7 @@ public class SemanticContext {
 
 
     // right hand side type must be a subtype of the left hand side type
-    // in order to allow (if its class types):
+    // to allow (if its class types):
     // A = B (if B extends A)
     // A = A
     // but also:

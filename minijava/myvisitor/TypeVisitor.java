@@ -20,4 +20,10 @@ public class TypeVisitor extends GJNoArguDepthFirst<Type> {
     public Type visit(syntaxtree.IntegerType n) throws Exception {
         return Types.INT;
     }
+
+    @Override
+    public Type visit(syntaxtree.Identifier n) throws Exception {
+        String className = n.f0.tokenImage;
+        return Types.getClassType(className);
+    }
 }
