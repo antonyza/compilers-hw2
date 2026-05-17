@@ -3,14 +3,12 @@ package myvisitor;
 import semantic.SemanticContext;
 import semantic.exception.SemanticException;
 import semantic.symbol.ClassSymbol;
-import semantic.symbol.VariableSymbol;
-import semantic.type.IntType;
-import semantic.type.StringArrayType;
 import semantic.type.Type;
 import semantic.type.Types;
 import syntaxtree.*;
 import visitor.GJDepthFirst;
 
+import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -139,7 +137,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
         return null;
     }
     private List<Type> extractParameterTypes(FormalParameterList parameterList) throws Exception {
-        List<Type> parameterTypes = new LinkedList<>();
+        List<Type> parameterTypes = new ArrayList<>();
 
         // add first parameter
         Type parameterType = parameterList.f0.f0.accept(typeVisitor);
@@ -438,7 +436,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
         return context.resolveMethodCall(expression.getName(), methodName, argumentTypes).returnType;
     }
     private List<Type> extractArgumentTypes(ExpressionList expressionList, SemanticContext context) throws Exception {
-        List<Type> argumentTypes = new LinkedList<>();
+        List<Type> argumentTypes = new ArrayList<>();
 
         // add first
         Type arg = expressionList.f0.accept(this, context);
@@ -489,8 +487,8 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      */
     @Override
     public Type visit(Identifier n, SemanticContext context) throws Exception {
-        // visiting this only for variables that have types
-        // doesnt work for class/method symbols (identifiers)
+        // visiting this only when an identifier is used in expressions
+        // for identifiers representing class or method names (allocations, declarations and message sends), the token image is used instead
         String identifierName = n.f0.tokenImage;
 
         return context.lookupVariable(identifierName).type;

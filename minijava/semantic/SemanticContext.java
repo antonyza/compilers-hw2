@@ -91,7 +91,7 @@ public class SemanticContext {
 
 
     // lookup based on the current semantic context
-    public VariableSymbol lookupVariable(String variableName) {
+    public VariableSymbol lookupVariable(String variableName) throws RuntimeException {
         if (currentClass == null) {
             throw new RuntimeException("Error: Cannot lookup a variable while not in a class.");
         }
@@ -115,14 +115,12 @@ public class SemanticContext {
         return variableSymbol;
     }
 
-    // for method calls (e.g. this.foo() or obj.foo())
-    // for this (current) class the keyword-string this is passed
-    public MethodSymbol resolveMethodCall(String className, String methodName, List<Type> argumentTypes) {
+    // for method calls (e.g. obj.foo())
+    // 'this' is handled visitor-side
+    public MethodSymbol resolveMethodCall(String className, String methodName, List<Type> argumentTypes) throws RuntimeException {
         if (currentClass == null) {
             throw new RuntimeException("Error: Cannot lookup a method while not in a class.");
         }
-
-        if (className.equals("this")) className = currentClass.name;
 
         // get class symbol
         ClassSymbol classSymbol = symbolTable.getClass(className);

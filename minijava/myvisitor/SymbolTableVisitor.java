@@ -1,9 +1,7 @@
 package myvisitor;
 
 import semantic.symbol.SymbolTable;
-import semantic.type.StringArrayType;
 import semantic.type.Types;
-import semantic.type.VoidType;
 import syntaxtree.*;
 import visitor.*;
 
@@ -32,6 +30,7 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
      * f16 -> "}"
      * f17 -> "}"
      */
+    @Override
     public void visit(MainClass n, SymbolTable.Builder builder) throws Exception {
         String className = n.f1.f0.tokenImage;
         String mainArgsName = n.f11.f0.tokenImage;
@@ -60,6 +59,7 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
      * f4 -> ( MethodDeclaration() )*
      * f5 -> "}"
      */
+    @Override
     public void visit(ClassDeclaration n, SymbolTable.Builder builder) throws Exception {
         String className = n.f1.f0.tokenImage;
         builder.enterClass(className, null);
@@ -80,6 +80,7 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
      * f6 -> ( MethodDeclaration() )*
      * f7 -> "}"
      */
+    @Override
     public void visit(ClassExtendsDeclaration n, SymbolTable.Builder builder) throws Exception {
         String className = n.f1.f0.tokenImage;
         String parentName = n.f3.f0.tokenImage;
@@ -97,6 +98,7 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
      * f1 -> Identifier()
      * f2 -> ";"
      */
+    @Override
     public void visit(VarDeclaration n, SymbolTable.Builder builder) throws Exception {
         String varName = n.f1.f0.tokenImage;
         semantic.type.Type varType = n.f0.accept(typeVisitor);
@@ -119,6 +121,7 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
      * f11 -> ";"
      * f12 -> "}"
      */
+    @Override
     public void visit(MethodDeclaration n, SymbolTable.Builder builder) throws Exception {
         String methodName = n.f2.f0.tokenImage;
         semantic.type.Type returnType = n.f1.accept(typeVisitor);
@@ -135,6 +138,7 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
      * f0 -> FormalParameter()
      * f1 -> FormalParameterTail()
      */
+    @Override
     public void visit(FormalParameterList n, SymbolTable.Builder builder) throws Exception {
         builder.startParsingParameters();
 
@@ -148,6 +152,7 @@ public class SymbolTableVisitor extends GJVoidDepthFirst<SymbolTable.Builder>{
      * f0 -> Type()
      * f1 -> Identifier()
      */
+    @Override
     public void visit(FormalParameter n, SymbolTable.Builder builder) throws Exception {
         String parameterName = n.f1.f0.tokenImage;
         semantic.type.Type parameterType = n.f0.accept(typeVisitor);

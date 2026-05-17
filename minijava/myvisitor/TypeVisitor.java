@@ -4,6 +4,7 @@ import semantic.type.*;
 import visitor.GJNoArguDepthFirst;
 
 // converts syntaxtree types to semantic types
+// for declarations
 public class TypeVisitor extends GJNoArguDepthFirst<Type> {
 
     @Override
@@ -23,6 +24,7 @@ public class TypeVisitor extends GJNoArguDepthFirst<Type> {
 
     @Override
     public Type visit(syntaxtree.Identifier n) throws Exception {
+        // identifier type in declarations means class type
         String className = n.f0.tokenImage;
         return Types.getClassType(className);
     }
