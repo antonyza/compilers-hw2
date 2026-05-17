@@ -81,8 +81,49 @@ public class MethodSymbol extends Symbol{
         return Collections.unmodifiableCollection(parameters.values());
     }
 
+    // read only view of locals in the order they were declared
     public Collection<VariableSymbol> getLocals() {
         return Collections.unmodifiableCollection(locals.values());
+    }
+
+    // checks if this method has the exact parameters as the given list
+    public boolean hasExactParameters(List<Type> parameterTypes) {
+        Collection<VariableSymbol> declaredParams = getParameters();
+
+        // different parameter size -> automatically doesnt have exact parameters
+        if (declaredParams.size() != parameterTypes.size()) return false;
+
+        // same size -> check one by one
+        Iterator<VariableSymbol> declaredIter = declaredParams.iterator();
+        Iterator<Type> givenIter = parameterTypes.iterator();
+        while (declaredIter.hasNext() && givenIter.hasNext()) {
+            Type declaredType = declaredIter.next().type;
+            Type givenType = givenIter.next();
+
+            if (!declaredType.isExactly(givenType)) {
+                return false;
+            }
+        }
+        return true; // all parameters are the same
+    }
+
+    // checks if this method has compatible (subtype) parameters as the given list
+    public boolean hasCompatibleParameters(List<Type> argumentTypes, SymbolTable symbolTable) {
+        Collection<VariableSymbol> declaredParams = getParameters();
+
+        if (declaredParams.size() != argumentTypes.size()) return false;
+
+        Iterator<VariableSymbol> declaredIter = declaredParams.iterator();
+        Iterator<Type> givenIter = argumentTypes.iterator();
+        while (declaredIter.hasNext() && givenIter.hasNext()) {
+            Type declaredType = declaredIter.next().type;
+            Type givenType = givenIter.next();
+
+            if (!symbolTable.isSubType(givenType, declaredType)) {
+                return false;
+            }
+        }
+        return true;
     }
 
 

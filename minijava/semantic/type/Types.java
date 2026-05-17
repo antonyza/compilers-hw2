@@ -21,6 +21,7 @@ public class Types {
 
     // -------------------------------------
     // FOR THE PUBLIC STATIC VOID MAIN ONLY
+    // singletons
     public static StringArrayType STRING_ARRAY = new StringArrayType();
     public static VoidType VOID = new VoidType();
 }

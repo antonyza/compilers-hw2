@@ -102,22 +102,23 @@ public class ClassSymbol extends Symbol{
     }
 
 
+    // checks exact type match (class declarations only)
     public MethodSymbol getMethod(String methodName, List<Type> parameterTypes) {
         for (MethodSymbol methodSymbol : getAllMethodsWithName(methodName)) {
-            // different parameter size -> not this method
-            if (methodSymbol.getParameters().size() != parameterTypes.size()) continue;
-
-            // same parameter size -> check types one by one to match exactly
-            Iterator<VariableSymbol> declaredParamsIter = methodSymbol.getParameters().iterator();
-            Iterator<Type> givenTypesIter = parameterTypes.iterator();
-            boolean found = true;
-            while (declaredParamsIter.hasNext() && givenTypesIter.hasNext()) {
-                if (!declaredParamsIter.next().type.isExactly(givenTypesIter.next())) {
-                    found = false;
-                    break; // different types -> not this method
-                }
+            if (methodSymbol.hasExactParameters(parameterTypes)){
+                return methodSymbol;
             }
-            if (found) return methodSymbol;
+        }
+        return null; // not found
+    }
+
+
+    // checks if argument - declared parameter types are compatible (subtypes) as well (method calls)
+    public MethodSymbol resolveMethod(String methodName, List<Type> argumentTypes, SymbolTable symbolTable) {
+        for (MethodSymbol methodSymbol : getAllMethodsWithName(methodName)) {
+            if (methodSymbol.hasCompatibleParameters(argumentTypes, symbolTable)){
+                return methodSymbol;
+            }
         }
         return null; // not found
     }

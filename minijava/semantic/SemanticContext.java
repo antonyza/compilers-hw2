@@ -8,6 +8,7 @@ import semantic.symbol.VariableSymbol;
 import semantic.type.Type;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 // helper class to traverse the symbol table effectively
 public class SemanticContext {
@@ -71,9 +72,13 @@ public class SemanticContext {
         currentMethod = null;
     }
 
+    public ClassSymbol getCurrentClass() {
+        return currentClass;
+    }
 
-
-
+    public MethodSymbol getCurrentMethod() {
+        return currentMethod;
+    }
 
     // lookup based on the current semantic context
     public VariableSymbol lookupVariable(String variableName) {
@@ -98,6 +103,32 @@ public class SemanticContext {
             throw new SemanticException("Variable '" + variableName + "' is used but not defined. " + encounterErrorMessage());
         }
         return variableSymbol;
+    }
+
+    // for method calls (e.g. this.foo() or obj.foo())
+    // for this (current) class the keyword-string this is passed
+    public MethodSymbol resolveMethodCall(String className, String methodName, List<Type> argumentTypes) {
+        if (currentClass == null) {
+            throw new RuntimeException("Error: Cannot lookup a method while not in a class.");
+        }
+
+        if (className.equals("this")) className = currentClass.name;
+
+        // get class symbol
+        ClassSymbol classSymbol = symbolTable.getClass(className);
+        if (classSymbol == null) {
+            String args = argumentTypes.stream().map(Type::getName).collect(Collectors.joining(", "));
+            throw new SemanticException("Class '" + className + "' is not defined for the method call '" + methodName + "(" + args + ")'. " + encounterErrorMessage());
+        }
+
+        // find the method from the class
+        MethodSymbol methodSymbol = classSymbol.resolveMethod(methodName, argumentTypes, symbolTable);
+
+        if (methodSymbol == null) {
+            throw new SemanticException("Method '" + methodName + "' with the given argument types cannot be resolved in class '" + className + "'. " + encounterErrorMessage());
+        }
+
+        return methodSymbol;
     }
 
 
