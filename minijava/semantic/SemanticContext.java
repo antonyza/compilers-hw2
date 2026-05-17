@@ -1,8 +1,10 @@
 package semantic;
 
+import semantic.exception.SemanticException;
 import semantic.symbol.ClassSymbol;
 import semantic.symbol.MethodSymbol;
 import semantic.symbol.SymbolTable;
+import semantic.symbol.VariableSymbol;
 import semantic.type.Type;
 
 import java.util.List;
@@ -73,14 +75,54 @@ public class SemanticContext {
 
 
 
-
-
-    // the following lookup based on the current semantic context
-    public Type getVariableType(String variableName) {
+    // lookup based on the current semantic context
+    public VariableSymbol lookupVariable(String variableName) {
         if (currentClass == null) {
             throw new RuntimeException("Error: Cannot lookup a variable while not in a class.");
         }
 
-        return null;
+        VariableSymbol variableSymbol = null;
+
+        // if in method -> check method variables first
+        if (currentMethod != null) {
+            variableSymbol = currentMethod.getMethodVariable(variableName);
+        }
+
+        // if not found or not in a method -> check class fields recursively into parents as well
+        if (variableSymbol == null) {
+            variableSymbol = currentClass.getField(variableName);
+        }
+
+        // if still null then error
+        if (variableSymbol == null) {
+            throw new SemanticException("Variable '" + variableName + "' is used but not defined. " + encounterErrorMessage());
+        }
+        return variableSymbol;
+    }
+
+
+
+    // right hand side type must be a subtype of the left hand side type
+    // in order to allow (if its class types):
+    // A = B (if B extends A)
+    // A = A
+    // but also:
+    // int = int
+    // and not:
+    // int = boolean
+    public boolean canAssign(Type leftType, Type rightType) {
+        return symbolTable.isSubType(rightType, leftType);
+    }
+
+
+    // helper function for error messages
+    public String encounterErrorMessage() {
+        if (currentClass == null) {
+            return "Encountered outside of a class.";
+        }
+        if (currentMethod == null) {
+            return "Encountered in class '" + currentClass.toString() + "'.";
+        }
+        return "Encountered in method '" + currentMethod.toString() + "' of class '" + currentClass.toString() + "'.";
     }
 }

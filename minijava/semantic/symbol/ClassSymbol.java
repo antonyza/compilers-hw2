@@ -17,7 +17,7 @@ public class ClassSymbol extends Symbol{
     }
 
 
-
+    // --------------- classes ---------------
 
     // checks if this class is a child of another class in the entire class hierarchy
     public boolean isChildOf(ClassSymbol otherClass) {
@@ -31,20 +31,53 @@ public class ClassSymbol extends Symbol{
         return false;
     }
 
+
+
+
+
+
+    // --------------- fields ---------------
+
     // checks fields only in this class (not parent classes)
     public boolean hasLocalField(String fieldName) {
         return fields.containsKey(fieldName);
     }
+    public Collection<VariableSymbol> getLocalFields() {
+        return Collections.unmodifiableCollection(fields.values());
+    }
+    public VariableSymbol getLocalField(String fieldName) {
+        return fields.get(fieldName);
+    }
+
+
 
     // checks on inherited fields from parents as well
     public boolean hasField(String fieldName) {
         return hasLocalField(fieldName) || (parent != null && parent.hasField(fieldName));
     }
+    public VariableSymbol getField(String fieldName) {
+        // check local fields first
+        VariableSymbol variableSymbol = getLocalField(fieldName);
+        if (variableSymbol != null) {
+            return variableSymbol;
+        }
 
-    // read only view of fields in this class (not parent classes)
-    public Collection<VariableSymbol> getLocalFields() {
-        return Collections.unmodifiableCollection(fields.values());
+        // check parent classes
+        if (parent != null) {
+            return parent.getField(fieldName);
+        }
+
+        // not found
+        return null;
     }
+
+
+
+
+
+
+
+    // --------------- methods ---------------
 
     // read only view of all local methods in this class (not parent classes)
     public Collection<MethodSymbol> getLocalMethods() {

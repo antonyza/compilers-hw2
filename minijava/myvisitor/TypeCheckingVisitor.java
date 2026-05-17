@@ -1,8 +1,12 @@
 package myvisitor;
 
 import semantic.SemanticContext;
+import semantic.exception.SemanticException;
+import semantic.symbol.VariableSymbol;
+import semantic.type.IntType;
 import semantic.type.StringArrayType;
 import semantic.type.Type;
+import semantic.type.Types;
 import syntaxtree.*;
 import visitor.GJDepthFirst;
 
@@ -35,7 +39,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      */
     public Type visit(MainClass n, SemanticContext context) throws Exception {
         context.enterClass(n.f1.f0.tokenImage);
-        context.enterMethod(n.f6.tokenImage, List.of(new StringArrayType()));
+        context.enterMethod(n.f6.tokenImage, List.of(Types.STRING_ARRAY));
 
         n.f15.accept(this, context); // statement check
 
@@ -108,6 +112,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
         // enter the method now
         context.enterMethod(n.f2.f0.tokenImage, parameterTypes);
 
+
         n.f8.accept(this, context); // method body statements
         n.f10.accept(this, context); // return expression
 
@@ -144,6 +149,14 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      */
     public Type visit(AssignmentStatement n, SemanticContext context) throws Exception {
 
+        VariableSymbol identifier = context.lookupVariable(n.f0.f0.tokenImage); // exception if not found
+        Type expressionType = n.f2.accept(this, context);
+
+        // compatible types?
+        if (!context.canAssign(identifier.type,  expressionType)) {
+            throw new SemanticException("Cannot assign expression of type '" + expressionType.getName() + "' to identifier '" + identifier.toString() + "' of type '" + identifier.type.getName() + "'. " + context.encounterErrorMessage());
+        }
+
         return null;
     }
 
@@ -156,16 +169,24 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
      * f5 -> Expression()
      * f6 -> ";"
      */
-    public R visit(ArrayAssignmentStatement n, A argu) throws Exception {
-        R _ret=null;
-        n.f0.accept(this, argu);
-        n.f1.accept(this, argu);
-        n.f2.accept(this, argu);
-        n.f3.accept(this, argu);
-        n.f4.accept(this, argu);
-        n.f5.accept(this, argu);
-        n.f6.accept(this, argu);
-        return _ret;
+    public Type visit(ArrayAssignmentStatement n, SemanticContext context) throws Exception {
+        // is the identifier of array type?
+        VariableSymbol identifier = context.lookupVariable(n.f0.f0.tokenImage); // exception if not found
+        if (!identifier.type.isClassType()){
+            throw new SemanticException("Identifier '" + identifier.toString() + "' of type '" + identifier.type.getName() + "' cannot be used as an array. " + context.encounterErrorMessage());
+        }
+
+        // is expression type inside the brackets an integer?
+        Type bracketsExpressionType = n.f2.accept(this, context);
+        if (!bracketsExpressionType.isExactly(Types.INT)){
+            throw new SemanticException("Index in array '" + identifier.toString() + "' is of type '" + bracketsExpressionType.getName() + "'; expected integer type. " + context.encounterErrorMessage());
+        }
+
+        // is assignment legal?
+        Type assignExpressionType = n.f5.accept(this, context);
+        if (!context.canAssign(identifier.type,  assignExpressionType)) {}
+
+        return null;
     }
 
     /**

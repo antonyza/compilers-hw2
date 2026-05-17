@@ -8,21 +8,16 @@ public class TypeVisitor extends GJNoArguDepthFirst<Type> {
 
     @Override
     public Type visit(syntaxtree.ArrayType n) throws Exception {
-        return new IntArrayType();
+        return Types.INT_ARRAY;
     }
 
     @Override
     public Type visit(syntaxtree.BooleanType n) throws Exception {
-        return new BooleanType();
+        return Types.BOOLEAN;
     }
 
     @Override
     public Type visit(syntaxtree.IntegerType n) throws Exception {
-        return new IntType();
-    }
-
-    @Override
-    public Type visit(syntaxtree.Identifier n) throws Exception {
-        return new ClassType( n.f0.toString());
+        return Types.INT;
     }
 }

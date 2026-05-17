@@ -40,6 +40,7 @@ public class SymbolTable {
     // is type1 a subtype of type2?
     public boolean isSubType(Type type1, Type type2) throws RuntimeException {
         // same type names -> same type -> subtyping
+        // this handles primitives and arrays
         if (type1.isExactly(type2)){
             return true;
         }
@@ -53,7 +54,7 @@ public class SymbolTable {
             return childClass.isChildOf(parentClass);
         }
 
-        // no other case of subtyping
+        // in any other case its not subtyping
         return false;
     }
 
@@ -233,7 +234,7 @@ public class SymbolTable {
 
         private void declareMethodVariable(String variableName, Type type, VariableSymbol.Kind kind) throws SemanticException {
             // variable logic
-            if (currentMethod.hasVariable(variableName)) {
+            if (currentMethod.hasMethodVariable(variableName)) {
                 throw new SemanticException("Variable '" + variableName + "' is defined more than once in method '" + currentMethod.toString() + "'.");
             }
 

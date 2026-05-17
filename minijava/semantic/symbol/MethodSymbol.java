@@ -20,13 +20,7 @@ public class MethodSymbol extends Symbol{
 
 
 
-
-    // checks if a given variable name is in either the parameter or local variables
-    // java does not allow the same names on parameters and locals
-    public boolean hasVariable(String name) {
-        return parameters.containsKey(name) || locals.containsKey(name);
-    }
-
+    // --------------- methods ---------------
 
     public boolean overrides(MethodSymbol otherMethod) {
         // names must match
@@ -61,15 +55,37 @@ public class MethodSymbol extends Symbol{
     }
 
 
+
+
+    // --------------- variables ---------------
+
+
+    // checks if a given variable name is in either the method's parameter or local variables
+    // java does not allow the same names on parameters and locals
+    public boolean hasMethodVariable(String name) {
+        return parameters.containsKey(name) || locals.containsKey(name);
+    }
+    public VariableSymbol getMethodVariable(String variableName) {
+        if (parameters.containsKey(variableName)) {
+            return parameters.get(variableName);
+        }
+        if (locals.containsKey(variableName)) {
+            return locals.get(variableName);
+        }
+        return null;
+    }
+
+
+
     // read only view of parameters in the order they were declared
     public Collection<VariableSymbol> getParameters() {
         return Collections.unmodifiableCollection(parameters.values());
     }
 
-
     public Collection<VariableSymbol> getLocals() {
         return Collections.unmodifiableCollection(locals.values());
     }
+
 
 
     @Override
@@ -77,6 +93,12 @@ public class MethodSymbol extends Symbol{
         String params = parameters.values().stream().map(param -> param.type.getName()).collect(Collectors.joining(", "));
         return returnType.getName() + " " + name + "(" + params + ")";
     }
+
+
+
+
+
+
 
 
     // ---------------------

@@ -3,7 +3,8 @@ package semantic.type;
 public class ClassType implements Type {
     private final String className;
 
-    public ClassType(String className) {
+    // package private constructor
+    ClassType(String className) {
         this.className = className;
     }
 
