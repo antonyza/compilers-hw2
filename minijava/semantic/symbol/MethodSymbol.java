@@ -134,6 +134,11 @@ public class MethodSymbol extends Symbol{
         return returnType.getName() + " " + name + "(" + params + ")";
     }
 
+    public String toStringNoType() {
+        String params = parameters.values().stream().map(param -> param.type.getName()).collect(Collectors.joining(", "));
+        return name + "(" + params + ")";
+    }
+
 
 
 

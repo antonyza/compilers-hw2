@@ -20,7 +20,7 @@ public class Main {
 
 
         for (String filePath : args) {
-            System.out.println("----------------------------------------");
+            System.out.println("=========================================");
             System.out.println("Checking file: " + filePath);
 
             try (FileInputStream fis = new FileInputStream(filePath)) {
@@ -50,7 +50,7 @@ public class Main {
 
 
                 // Offsets
-                System.out.println("\n---- Offsets: ----");
+                System.out.println("\nOffsets:");
                 OffsetCalculator offsetCalculator = new OffsetCalculator(symbolTable);
                 offsetCalculator.printOffsets();
 
@@ -64,6 +64,6 @@ public class Main {
                 System.err.println("Error: " + e.getMessage());
             }
         }
-        System.out.println("----------------------------------------");
+        System.out.println("=========================================");
     }
 }

@@ -27,12 +27,18 @@ public class OffsetCalculator {
 
 
     public void printOffsets() {
+        boolean isFirstPrinted = false;
         for (ClassSymbol classSymbol : symbolTable.getClasses()) {
             if (isMainClass(classSymbol)) { // no offsets for the main class
                 continue;
             }
 
+            if (isFirstPrinted) { // newline between classes
+                System.out.println();
+            }
+
             printOffsetsForClass(classSymbol);
+            isFirstPrinted = true;
         }
     }
 
@@ -50,6 +56,9 @@ public class OffsetCalculator {
     private void printOffsetsForClass(ClassSymbol classSymbol) {
         String className = classSymbol.name;
 
+        String header = "----------- Class " + className + " -----------";
+        System.out.println(header);
+
         // parent classes must always be written before the child class so the parent offsets will have already been calculated (symbolTable.getClasses() returns the classes in order of declaration)
         // so if this class has a parent then we continue the offsets from where the parent stopped, else starting from 0
         int currentFieldOffset = 0;
@@ -62,6 +71,7 @@ public class OffsetCalculator {
 
 
         // (local) field offsets
+        System.out.println("--- Fields ---");
         for (VariableSymbol field : classSymbol.getLocalFields()) {
             System.out.println(className + "." + field.name + " : " + currentFieldOffset);
             currentFieldOffset += getTypeSize(field.type);
@@ -70,15 +80,18 @@ public class OffsetCalculator {
 
 
         // (local) method offsets
+        System.out.println("--- Methods ---");
         for (MethodSymbol method : classSymbol.getLocalMethods()) {
             if (isOverride(method, classSymbol.parent)) { // no new method offset for overridden methods
                 continue;
             }
 
-            System.out.println(className + "." + method.name + " : " + currentMethodOffset);
+            System.out.println(className + "." + method.toStringNoType() + " : " + currentMethodOffset);
             currentMethodOffset += 8;
         }
         classMethodOffsets.put(classSymbol, currentMethodOffset); // saving for child classes if they exist
+
+        System.out.println("-".repeat(header.length()));
     }
 
 
