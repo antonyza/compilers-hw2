@@ -50,7 +50,7 @@ public class MethodSymbol extends Symbol{
             }
         }
 
-        // methods match so finally this method's class must be inheriting from the other method's class (is a child)
+        // method signatures match so finally this method's class must be inheriting from the other method's class (is a child)
         return this.declaringClass.isChildOf(otherMethod.declaringClass);
     }
 

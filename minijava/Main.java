@@ -4,6 +4,7 @@ import java.io.IOException;
 
 import myvisitor.SymbolTableVisitor;
 import myvisitor.TypeCheckingVisitor;
+import semantic.OffsetCalculator;
 import semantic.SemanticContext;
 import semantic.exception.SemanticException;
 import semantic.symbol.SymbolTable;
@@ -19,6 +20,7 @@ public class Main {
 
 
         for (String filePath : args) {
+            System.out.println("----------------------------------------");
             System.out.println("Checking file: " + filePath);
 
             try (FileInputStream fis = new FileInputStream(filePath)) {
@@ -29,6 +31,7 @@ public class Main {
 
                 System.out.println("Program parsed successfully.");
 
+
                 // Symbol Table
                 SymbolTableVisitor symbolTableVisitor = new SymbolTableVisitor();
                 SymbolTable.Builder builder = new SymbolTable.Builder();
@@ -37,6 +40,7 @@ public class Main {
 
                 System.out.println("Symbol table created successfully.");
 
+
                 // Type Checking
                 SemanticContext context = new SemanticContext(symbolTable);
                 TypeCheckingVisitor typeChecker = new TypeCheckingVisitor();
@@ -44,7 +48,11 @@ public class Main {
 
                 System.out.println("Program type checked successfully.");
 
+
                 // Offsets
+                System.out.println("\n---- Offsets: ----");
+                OffsetCalculator offsetCalculator = new OffsetCalculator(symbolTable);
+                offsetCalculator.printOffsets();
 
             } catch(ParseException ex){
                 System.err.println("Parse error: " + ex.getMessage());
@@ -55,8 +63,7 @@ public class Main {
             } catch (Exception e) {
                 System.err.println("Error: " + e.getMessage());
             }
-
-            System.out.println("----------------------------------------");
         }
+        System.out.println("----------------------------------------");
     }
 }
