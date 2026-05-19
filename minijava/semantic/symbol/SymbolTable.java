@@ -8,8 +8,10 @@ import java.util.function.Supplier;
 
 
 // The symbol table is created using the builder such that after creation (after the symbol table visitor) it remains immutable.
+// The symbol table itself just stores the classes (class symbols) the Minijava program has.
+// The other symbols (class fields, methods and method variables) can be accessed through the ClassSymbol -> MethodSymbol -> VariableSymbol hierarchy.
 public class SymbolTable {
-    // Using linked hash maps for stored classes/fields/methods etc since they retain the order that they were inserted/declared (crucial for method overload checking)
+    // Using linked hash maps for stored classes/fields/methods etc since they retain the order that they were inserted/declared (especially crucial for method overload checking)
     private final Map<String, ClassSymbol> classes = new LinkedHashMap<>();
     private SymbolTable() {}
 
@@ -26,6 +28,12 @@ public class SymbolTable {
     // throw exception on null
     public ClassSymbol getClassOrThrow(String className, Supplier<? extends RuntimeException> exceptionSupplier) throws RuntimeException {
         return Optional.ofNullable(getClass(className)).orElseThrow(exceptionSupplier);
+    }
+
+    // read-only view of the map
+    // returned in order of declaration (linked hash map)
+    public Collection<ClassSymbol> getClasses() {
+        return Collections.unmodifiableCollection(classes.values());
     }
 
     public boolean hasClass(String className) {
