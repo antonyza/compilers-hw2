@@ -200,7 +200,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
         // is expression type inside the brackets an integer?
         Type bracketsExpressionType = n.f2.accept(this, context);
         if (!bracketsExpressionType.isExactly(Types.INT)){
-            throw new SemanticException("Index in array '" + identifierName + "' is of type '" + bracketsExpressionType.getName() + "'; expected integer type. " + context.encounterErrorMessage());
+            throw new SemanticException("Index in array '" + identifierName + "' is of type '" + bracketsExpressionType.getName() + "'; expected 'int''. " + context.encounterErrorMessage());
         }
 
         // is assignment expression an int as well? (we only have int arrays)
@@ -272,7 +272,7 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
         // is print expression of int type?
         Type printExpression = n.f2.accept(this, context);
         if (!printExpression.isExactly(Types.INT)) {
-            throw new SemanticException("Print expression must be of type 'int'. " + context.encounterErrorMessage());
+            throw new SemanticException("Print expression must be of type 'int'; got '" + printExpression.getName() + "'. " + context.encounterErrorMessage());
         }
         return null;
     }
@@ -379,11 +379,11 @@ public class TypeCheckingVisitor extends GJDepthFirst<Type, SemanticContext> {
         Type right = n.f2.accept(this, context);
 
         if (!left.isExactly(Types.INT_ARRAY)) {
-            throw new SemanticException("Array lookup expression must be an array type 'int[]'; got '" + left.getName() + "'. " + context.encounterErrorMessage());
+            throw new SemanticException("Array lookup can only be performed on an array type (int[]); got '" + left.getName() + "'. " + context.encounterErrorMessage());
         }
 
         if (!right.isExactly(Types.INT)) {
-            throw new SemanticException("Array index expression must be of type 'int'; got '" + right.getName() + "'. " + context.encounterErrorMessage());
+            throw new SemanticException("Array lookup index must be of type 'int'; got '" + right.getName() + "'. " + context.encounterErrorMessage());
         }
 
         return Types.INT; // lookup in an int array returns int

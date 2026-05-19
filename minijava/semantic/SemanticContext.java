@@ -10,7 +10,7 @@ import semantic.type.Type;
 import java.util.List;
 import java.util.stream.Collectors;
 
-// helper class to traverse the symbol table effectively
+// helper class to traverse the symbol table effectively by saving the context for the visitor
 public class SemanticContext {
 
     private final SymbolTable symbolTable;
@@ -122,19 +122,18 @@ public class SemanticContext {
             throw new RuntimeException("Error: Cannot lookup a method while not in a class.");
         }
 
+        String argsString = argumentTypes.stream().map(Type::getName).collect(Collectors.joining(", "));
+
         // get class symbol
-        ClassSymbol classSymbol = symbolTable.getClass(className);
-        if (classSymbol == null) {
-            String args = argumentTypes.stream().map(Type::getName).collect(Collectors.joining(", "));
-            throw new SemanticException("Class '" + className + "' is not defined for the method call '" + methodName + "(" + args + ")'. " + encounterErrorMessage());
-        }
+        ClassSymbol classSymbol = symbolTable.getClassOrThrow(className, () -> new SemanticException("Class '" + className + "' is not defined for the method call '" + methodName + "(" + argsString + ")'. " + encounterErrorMessage()));
+
 
         // find the compatible method from the class
         MethodSymbol methodSymbol = classSymbol.resolveMethod(methodName, argumentTypes, symbolTable);
 
         // method not found
         if (methodSymbol == null) {
-            throw new SemanticException("Method '" + methodName + "' with the given argument types cannot be resolved in class '" + className + "'. " + encounterErrorMessage());
+            throw new SemanticException("Cannot resolve method '" + methodName + "(" + argsString + ")' in class '" + className + "'. " + encounterErrorMessage());
         }
 
         return methodSymbol;

@@ -24,12 +24,8 @@ public class SymbolTable {
     }
 
     // throw exception on null
-    public ClassSymbol getClassOrThrow(String className, Supplier<RuntimeException> exceptionSupplier) throws RuntimeException {
-        ClassSymbol classSymbol = getClass(className);
-        if (classSymbol == null) {
-            throw exceptionSupplier.get();
-        }
-        return classSymbol;
+    public ClassSymbol getClassOrThrow(String className, Supplier<? extends RuntimeException> exceptionSupplier) throws RuntimeException {
+        return Optional.ofNullable(getClass(className)).orElseThrow(exceptionSupplier);
     }
 
     public boolean hasClass(String className) {
@@ -67,10 +63,9 @@ public class SymbolTable {
     // ----------------------
     // The symbol table builder works like a symbol table stack by saving the class and method it is currently in.
     // All checks on what a symbol (class, method, variable) is allowed to have/be are performed inside here.
-    // When declaring a variable anywhere, it will be declared as a class field, method parameter or
-    // local method variable depending on where it is currently (class/method).
-    // A symbol is considered "final" after the builder exits it, meaning its finished building it and that class or method is declared fully. Variable symbols are declared "instantly"
-    // As such, method overloading/overriding checks are performed during the "exit" from the method, to know the final parameters that it has.
+    // When declaring a variable in the visitor, it will be declared as a class field, method parameter or local method variable automatically depending on the current context (class/method).
+    // A symbol is considered "final/built" after the builder exits it, meaning that the class or method is declared fully. Variable symbols are declared "instantly".
+    // As such, method overloading/overriding checks are performed during the "exit" from the method, so that we know the final parameters that it has.
 
     public static class Builder {
         private final SymbolTable symbolTable = new SymbolTable();
@@ -235,7 +230,7 @@ public class SymbolTable {
         private void declareMethodVariable(String variableName, Type type, VariableSymbol.Kind kind) throws SemanticException {
             // variable logic
             if (currentMethod.hasMethodVariable(variableName)) {
-                throw new SemanticException("Variable '" + variableName + "' is defined more than once in method '" + currentMethod.toString() + "'.");
+                throw new SemanticException("Variable '" + variableName + "' is defined more than once in method '" + currentMethod.name + "' of class '" + currentClass.name + "'.");
             }
 
             // add
@@ -254,8 +249,8 @@ public class SymbolTable {
                 throw new RuntimeException("Error: Cannot build symbol table while still inside of a class or method.");
             }
 
-            // check that every class type declared in fields/parameters/locals has its class declared
-            // checking last to ensure every class is declared
+            // check that every class type used in field/parameter/local declarations has its class declared
+            // checking last to ensure that every class is declared
             for (ClassSymbol classSymbol : symbolTable.classes.values()) {
                 // class fields
                 for (VariableSymbol field : classSymbol.getLocalFields()) {

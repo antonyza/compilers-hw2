@@ -127,7 +127,11 @@ public class ClassSymbol extends Symbol{
 
     @Override
     public String toString() {
-        return name;
+        String extendsString = "";
+        if (parent != null) {
+            extendsString = " extends " + parent.name;
+        }
+        return name + extendsString;
     }
 
 
