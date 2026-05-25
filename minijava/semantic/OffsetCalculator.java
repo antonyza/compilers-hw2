@@ -30,6 +30,8 @@ public class OffsetCalculator {
         boolean isFirstPrinted = false;
         for (ClassSymbol classSymbol : symbolTable.getClasses()) {
             if (isMainClass(classSymbol)) { // no offsets for the main class
+                classFieldOffsets.put(classSymbol, 0); // save offset even if 0 to avoid a null pointer exception when a class extends the main class
+                classMethodOffsets.put(classSymbol, 0);
                 continue;
             }
 
@@ -43,20 +45,16 @@ public class OffsetCalculator {
     }
 
 
-    // the class containing the public static void main method is the only class with only one method which is also the only void method
+    // the class containing the public static void main method is the only static class
     private boolean isMainClass(ClassSymbol classSymbol) {
-        Collection<MethodSymbol> methods = classSymbol.getLocalMethods();
-        if (methods.size() != 1) return false;
-
-        MethodSymbol methodSymbol = methods.iterator().next();
-        return methodSymbol.returnType.isExactly(Types.VOID) && methodSymbol.name.equals("main");
+        return classSymbol.getLocalMethods().stream().anyMatch(method -> method.isStatic);
     }
 
 
     private void printOffsetsForClass(ClassSymbol classSymbol) {
         String className = classSymbol.name;
 
-        String header = "----------- Class " + className + " -----------";
+        String header = "----------- Class '" + className + "' -----------";
         System.out.println(header);
 
         // parent classes must always be written before the child class so the parent offsets will have already been calculated (symbolTable.getClasses() returns the classes in order of declaration)
@@ -68,7 +66,6 @@ public class OffsetCalculator {
             currentMethodOffset = classMethodOffsets.get(classSymbol.parent);
 
         }
-
 
         // (local) field offsets
         System.out.println("--- Fields ---");

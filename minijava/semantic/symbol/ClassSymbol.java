@@ -86,7 +86,7 @@ public class ClassSymbol extends Symbol{
 
 
     // read-only view of all methods with a given name
-    // searches inherited methods from the parents as well
+    // searches inherited methods from the parents as well (all non-static/main parent methods)
     // order in the collection will be: order of declaration in this class -> order of declaration in parent class -> ... grandparent class etc...
     public Collection<MethodSymbol> getAllMethodsWithName(String methodName) {
         List<MethodSymbol> methodList = new ArrayList<>();
@@ -95,7 +95,11 @@ public class ClassSymbol extends Symbol{
         }
 
         if (parent != null) {
-            methodList.addAll(parent.getAllMethodsWithName(methodName));
+            for (MethodSymbol parentMethod : parent.getAllMethodsWithName(methodName)) {
+                if (!parentMethod.isStatic) {
+                    methodList.add(parentMethod);
+                }
+            }
         }
 
         return Collections.unmodifiableCollection(methodList);

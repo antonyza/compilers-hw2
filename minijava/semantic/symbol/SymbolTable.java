@@ -7,10 +7,10 @@ import java.util.*;
 import java.util.function.Supplier;
 
 
-// The symbol table is created using the builder such that after creation (after the symbol table visitor) it remains immutable.
+// The symbol table is created using the builder such that after creation (after the symbol table visitor finishes) it remains immutable.
 // The symbol table itself just stores the classes (class symbols) the Minijava program has.
 // The other symbols (class fields, methods and method variables) can be accessed through the ClassSymbol -> MethodSymbol -> VariableSymbol hierarchy.
-public class SymbolTable {
+public final class SymbolTable {
     // Using linked hash maps for stored classes/fields/methods etc since they retain the order that they were inserted/declared (especially crucial for method overload checking)
     private final Map<String, ClassSymbol> classes = new LinkedHashMap<>();
     private SymbolTable() {}
@@ -73,7 +73,7 @@ public class SymbolTable {
     // All checks on what a symbol (class, method, variable) is allowed to have/be are performed inside here.
     // When declaring a variable in the visitor, it will be declared as a class field, method parameter or local method variable automatically depending on the current context (class/method).
     // A symbol is considered "final/built" after the builder exits it, meaning that the class or method is declared fully. Variable symbols are declared "instantly".
-    // As such, method overloading/overriding checks are performed during the "exit" from the method, so that we know the final parameters that it has.
+    // As such, method overloading/overriding checks are performed during the "exit" from the method, so that we know all the parameters that it has.
 
     public static class Builder {
         private final SymbolTable symbolTable = new SymbolTable();
@@ -128,7 +128,12 @@ public class SymbolTable {
 
         // --------------------- METHODS ---------------------
 
-        public void enterMethod(String methodName, Type returnType) throws SemanticException {
+        public void enterMethod(String methodName, Type returnType) throws SemanticException{
+            enterMethod(methodName, returnType, false);
+        }
+
+        // for the static main method
+        public void enterMethod(String methodName, Type returnType, boolean isStatic) throws SemanticException {
             // general
             if (currentClass == null) {
                 throw new SemanticException("Methods (" + methodName + ") outside of a class are not allowed.");
@@ -140,7 +145,7 @@ public class SymbolTable {
             // method logic during exit
 
             // add
-            MethodSymbol methodSymbol = new MethodSymbol(currentClass, methodName, returnType);
+            MethodSymbol methodSymbol = new MethodSymbol(currentClass, methodName, returnType, isStatic);
             currentClass.declareMethod(methodSymbol);
             currentMethod = methodSymbol;
         }

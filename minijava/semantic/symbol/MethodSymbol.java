@@ -8,14 +8,16 @@ import java.util.stream.Collectors;
 public class MethodSymbol extends Symbol{
     public final ClassSymbol declaringClass;
     public final Type returnType;
+    public final boolean isStatic;
 
     private final Map<String, VariableSymbol> parameters = new LinkedHashMap<>();
     private final Map<String, VariableSymbol> locals = new LinkedHashMap<>();
 
-    public MethodSymbol(ClassSymbol declaringClass, String methodName, Type returnType) {
+    public MethodSymbol(ClassSymbol declaringClass, String methodName, Type returnType, boolean isStatic) {
         super(methodName);
         this.declaringClass = declaringClass;
         this.returnType = returnType;
+        this.isStatic = isStatic;
     }
 
 
